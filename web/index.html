@@ -775,7 +775,7 @@ const ORDER_M = ['kette', 'zahlen', 'route', 'namen', 'rueck', 'anders', 'weg'];
 const ORDER_D = ['reihe', 'muster', 'platz', 'vergleich', 'code', 'sudoku', 'schluss'];
 const ORDER = ORDER_M.concat(ORDER_D);
 ORDER_M.forEach(g => { GAMES[g].area = 'm'; }); ORDER_D.forEach(g => { GAMES[g].area = 'd'; });
-const AREAS = { m: { name: 'Merken', icon: '🧠', hash: 'merken' }, d: { name: 'Denken', icon: '🧩', hash: 'denken' } };
+const AREAS = { m: { name: 'Merken', icon: '🧠', hash: 'merken' }, d: { name: 'Denken', icon: '💡', hash: 'denken' } };
 function startGame(g, direkt) {
   const p = prof(); if (!p) return; const X = GAMES[g];
   G.active = true; G.token++; G.game = g; G.level = lvl(p, g);
@@ -894,7 +894,7 @@ VIEWS.info = () => {
     '<div class="card"><h2>Ehrlich eingeordnet</h2><div class="small">Die Merktechniken funktionieren nachweislich, wenn man sie anwendet. Die Merkaufgaben und Rätsel machen vor allem in genau diesen Aufgaben besser und üben, geduldig Schritt für Schritt zu schließen. Ein allgemein „stärkeres Gedächtnis“ oder „mehr Intelligenz“ ist nicht belegt.</div></div>' +
     '<div class="muted small">Zirkus v1.0 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
 };
-const TITLES = { info: 'So funktioniert es', palast: 'Dein Merkpalast', merken: '🧠 Merken', denken: '🧩 Denken' };
+const TITLES = { info: 'So funktioniert es', palast: 'Dein Merkpalast', merken: '🧠 Merken', denken: '💡 Denken' };
 function render(name) {
   if (!VIEWS[name]) name = 'home';
   $('title').textContent = TITLES[name] || 'Zirkus'; $('back').style.visibility = name === 'home' ? 'hidden' : 'visible';
