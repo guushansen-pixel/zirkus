@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Zirkus</title>
+<style>
+:root {
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+  --bg: #12171E; --card: #1B222C; --line: #2A3441; --txt: #E8EDF2; --muted: #93A0AF;
+  --acc: #3FB6A8; --good: #4CC38A; --bad: #E5674F; --warn: #E0A93B; --fun: #F08A5D;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#app { max-width: 560px; margin: 0 auto; padding: calc(var(--sat) + 8px) 14px calc(var(--sab) + 28px); }
+header { display: flex; align-items: center; gap: 8px; height: 48px; }
+header h1 { font-size: 20px; margin: 0; flex: 1; }
+#back { background: none; border: 0; color: var(--txt); font-size: 30px; line-height: 1; padding: 0 12px 4px 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.card h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.muted { color: var(--muted); } .small { font-size: 13px; } .good { color: var(--good); } .bad { color: var(--bad); }
+.big { font-size: 28px; font-weight: 700; } .center { text-align: center; }
+button, .chip { font: inherit; color: var(--txt); background: #26303D; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; }
+button.primary { background: var(--acc); border-color: var(--acc); color: #06201D; font-weight: 700; }
+button.block { display: block; width: 100%; margin-top: 8px; }
+button.ghost { background: none; } button:disabled { opacity: .4; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip.on { background: var(--acc); border-color: var(--acc); color: #06201D; font-weight: 600; }
+.row { display: flex; gap: 8px; align-items: center; } .row > .grow { flex: 1; min-width: 0; }
+.games { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.games button { text-align: left; padding: 12px; }
+.games .ic { font-size: 30px; line-height: 1.1; display: block; }
+.games .lv { display: block; font-size: 12px; color: var(--muted); }
+input[type=text] { font: inherit; color: var(--txt); background: #0E1319; border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 100%; }
+textarea { font: inherit; color: var(--txt); background: #0E1319; border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 100%; resize: none; }
+.lst button { display: flex; width: 100%; text-align: left; margin-top: 6px; align-items: center; gap: 8px; }
+.lst button b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.palbtn { display: flex; width: 100%; text-align: left; align-items: center; gap: 10px; padding: 12px; }
+.palbtn .ic { font-size: 30px; line-height: 1.1; }
+label.f { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+ul { margin: 6px 0; padding-left: 20px; } li { margin: 4px 0; }
+.digits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; text-align: center; }
+.digits div { background: #0E1319; border-radius: 10px; padding: 6px 2px; font-size: 12px; color: var(--muted); }
+.digits b { display: block; font-size: 22px; color: var(--txt); } .digits i { font-style: normal; font-size: 24px; display: block; }
+
+/* Spiel: Vollbild */
+#play { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column;
+  padding: calc(var(--sat) + 6px) 14px calc(var(--sab) + 14px); touch-action: manipulation; }
+#play[hidden], #modal[hidden] { display: none; }
+#p-top { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#p-close { background: none; border: 0; font-size: 28px; padding: 0 10px 4px 0; }
+#p-title { flex: 1; font-weight: 700; font-size: 18px; } #p-lvl { font-size: 13px; color: var(--muted); }
+#p-body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow-y: auto; }
+.emo { font-size: 84px; line-height: 1.1; text-align: center; } .emo.mid { font-size: 56px; }
+.word { font-size: 26px; font-weight: 700; text-align: center; }
+.tip { margin: 14px auto 0; max-width: 340px; text-align: center; color: var(--fun); font-weight: 600; }
+.tiles { display: grid; gap: 7px; margin: 12px 0; }
+.tiles button { padding: 8px 2px; font-size: 13px; line-height: 1.2; position: relative; min-height: 64px; }
+.tiles button i { font-style: normal; font-size: 30px; display: block; line-height: 1.15; }
+.tiles button.done { opacity: .3; } .tiles button.err { background: #4A2622; border-color: var(--bad); }
+.tiles button.ok { background: #1E3B2E; border-color: var(--good); } .tiles button.lit { background: var(--acc); border-color: var(--acc); }
+.tiles button em { position: absolute; top: 2px; right: 6px; font-style: normal; font-size: 11px; color: var(--muted); }
+.cells button { min-height: 0; aspect-ratio: 1; font-size: 30px; padding: 0; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.opts button { padding: 14px 6px; font-size: 17px; } .opts button i { font-style: normal; font-size: 30px; display: block; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.keys button { font-size: 22px; padding: 13px 0; }
+.typed { font-size: 34px; font-weight: 700; text-align: center; letter-spacing: .1em; min-height: 52px; font-variant-numeric: tabular-nums; }
+.prog { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.sol { background: #0E1319; border-radius: 10px; padding: 8px 10px; margin-top: 10px; font-size: 15px; text-align: center; line-height: 1.7; }
+#modal { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
+#modal > div { background: var(--card); width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px 16px calc(var(--sab) + 16px); }
+#modal h3 { margin: 0 0 6px; }
+.btns { display: flex; gap: 8px; margin-top: 12px; } .btns button { flex: 1; }
+/* aus dem Denkzirkus */
+.q { font-size: 19px; text-align: center; margin: 6px 0; } .q b { color: var(--fun); }
+.seq { font-size: 30px; font-weight: 700; text-align: center; letter-spacing: .02em; font-variant-numeric: tabular-nums; margin: 10px 0; line-height: 1.4; }
+.seq em { font-style: normal; color: var(--fun); }
+.opts.three { grid-template-columns: 1fr 1fr 1fr; }
+button.ok { background: #1E3B2E; border-color: var(--good); } button.err { background: #4A2622; border-color: var(--bad); }
+.why { background: #0E1319; border-radius: 10px; padding: 8px 10px; margin-top: 12px; font-size: 15px; text-align: center; }
+.mx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 300px; margin: 8px auto; }
+.mx div { aspect-ratio: 1; background: #0E1319; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; letter-spacing: 1px; }
+.mx div.miss { border: 2px dashed var(--fun); color: var(--fun); font-size: 30px; }
+.fig { font-size: 22px; letter-spacing: 1px; }
+.clues { margin: 4px 0 10px; padding-left: 22px; } .clues li { margin: 5px 0; } .clues li.viol { color: var(--bad); }
+.slots { display: grid; gap: 6px; margin: 8px 0; }
+.slots button { padding: 4px 0; min-height: 64px; font-size: 30px; } .slots button small { display: block; font-size: 11px; color: var(--muted); }
+.pal { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 8px; }
+.pal button { font-size: 28px; padding: 6px 12px; min-width: 52px; } .pal button.sel { border-color: var(--acc); background: #1E3B38; } .pal button.used { opacity: .3; }
+.hist { margin: 6px 0; max-height: 40vh; overflow-y: auto; } .hist div { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 24px; }
+.hist div span { font-size: 14px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.sd { display: grid; gap: 3px; max-width: 340px; margin: 8px auto; }
+.sd button { padding: 0; aspect-ratio: 1; font-size: 22px; font-weight: 400; border-radius: 6px; min-width: 0; }
+.sd button.giv { font-weight: 800; background: #0E1319; } .sd button.sel { border-color: var(--acc); background: #1E3B38; }
+.sd button.br { margin-right: 5px; } .sd button.bb { margin-bottom: 5px; }
+.stm { background: #0E1319; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 17px; line-height: 1.6; }
+/* Zirkus */
+.games button.done { opacity: .55; }
+.areas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.areas button { text-align: left; padding: 16px 14px; border-radius: 14px; }
+.areas .ic { font-size: 40px; line-height: 1.1; display: block; } .areas b { display: block; font-size: 19px; margin-top: 4px; }
+.areas .lv { display: block; font-size: 12px; color: var(--muted); }
+.areas button[data-area="d"] { border-color: #5A3A2C; } .areas button[data-area="m"] { border-color: #24524C; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><button id="back" aria-label="Zurück">‹</button><h1 id="title">Zirkus</h1></header>
+  <main id="view"></main>
+</div>
+<div id="play" hidden>
+  <div id="p-top"><button id="p-close" aria-label="Schließen">‹</button><span id="p-title"></span><span id="p-lvl"></span></div>
+  <div id="p-body"></div>
+</div>
+<div id="modal" hidden><div id="modal-in"></div></div>
+
+<script>
+'use strict';
+// =====================================================================
+// Zirkus: Merken und Denken fuer Kinder und Erwachsene. Entstanden aus
+// Merkzirkus 1.1 und Denkzirkus 1.0 (beide Selbsttests unveraendert dabei).
+// Bereich Merken:
+// Vier Merktechniken der Gedaechtnissportler (verrueckte Bilder und
+// Geschichten) und drei schraege Merkaufgaben. Mehrere Spieler, Alter und
+// Stufe je Spiel. Details in README.md.
+// Bereich Denken: sieben Raetselarten, erzeugt und vor dem Stellen nachgerechnet.
+// Aufbau: Daten -> Inhalte -> Regeln Merken (rein) -> Raetsel-Erzeuger (rein)
+//         -> Bausteine -> Wiederholung/Tagesaufgabe (rein) -> Spiele -> Ansichten
+//         -> Selbsttests (mzTests, dzTests, ztTests; zusammen zTests, ?debug=1).
+// =====================================================================
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------------- Daten
+const K = { db: 'zirkus.data.v1' };
+let saveOk = true;
+function load(k, fb) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch (e) { return fb; } }
+const db = Object.assign({ schema: 1, profiles: [], cur: null }, load(K.db, {}));
+function save() { try { localStorage.setItem(K.db, JSON.stringify(db)); } catch (e) { saveOk = false; } }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+// Altersgruppen: Einstiegsstufe und Zeitfaktor fuer alles, was von selbst ablaeuft.
+// start je Bereich: m = Merken, d = Denken.
+const AGES = { k1: { name: 'Kind 6–9', start: { m: 1, d: 1 }, t: 1.4 }, k2: { name: 'Kind 10–13', start: { m: 2, d: 2 }, t: 1.15 }, e: { name: 'Ab 14 und Erwachsene', start: { m: 3, d: 4 }, t: 1 } };
+function prof() { return db.profiles.find(p => p.id === db.cur) || null; }
+function lvl(p, g) { return p.levels[g] || AGES[p.age].start[GAMES[g] ? GAMES[g].area : 'm']; }
+function isKid(p) { return p.age !== 'e'; }
+
+// ---------------------------------------------------------------- Inhalte
+const OBJ = [['🍌', 'Banane'], ['🐘', 'Elefant'], ['🚀', 'Rakete'], ['🧦', 'Socke'], ['🎩', 'Zylinder'], ['🐙', 'Krake'], ['🍕', 'Pizza'], ['🚲', 'Fahrrad'],
+  ['🦷', 'Zahn'], ['🎺', 'Trompete'], ['🧀', 'Käse'], ['🐧', 'Pinguin'], ['🪜', 'Leiter'], ['🌵', 'Kaktus'], ['🛁', 'Badewanne'], ['🦖', 'Dino'],
+  ['🎈', 'Luftballon'], ['🥁', 'Trommel'], ['🧲', 'Magnet'], ['🍦', 'Eis'], ['🐸', 'Frosch'], ['⚓', 'Anker'], ['🧹', 'Besen'], ['🍄', 'Pilz'],
+  ['🚜', 'Traktor'], ['👑', 'Krone'], ['🐌', 'Schnecke'], ['🔔', 'Glocke'], ['🧊', 'Eiswürfel'], ['🦉', 'Eule'], ['🥕', 'Karotte'], ['🪁', 'Drachen'],
+  ['🐝', 'Biene'], ['⏰', 'Wecker'], ['🧸', 'Teddy'], ['🌋', 'Vulkan'], ['🥨', 'Brezel'], ['🦀', 'Krabbe'], ['🎻', 'Geige'], ['🪣', 'Eimer'],
+  ['🐢', 'Schildkröte'], ['🍉', 'Melone'], ['🧨', 'Böller'], ['🛼', 'Rollschuh'], ['🦒', 'Giraffe'], ['🔦', 'Taschenlampe'], ['🥚', 'Ei'], ['🪑', 'Stuhl']];
+const TIPPS = ['Mach es riesengroß!', 'Lass es explodieren!', 'Lass es tanzen und singen!', 'Mach es eklig und klebrig!', 'Lass es durch die Luft fliegen!',
+  'Gib ihm eine quietschige Stimme!', 'Mach es knallbunt!', 'Lass es fürchterlich stinken!', 'Mach tausend winzige davon!', 'Lass es dich kitzeln!',
+  'Lass es schmelzen und tropfen!', 'Setz ihm einen Hut auf!'];
+// Zahl-Form-System: jede Ziffer sieht aus wie ihr Bild.
+const ZIFF = [['🥚', 'Ei'], ['🕯️', 'Kerze'], ['🦢', 'Schwan'], ['🔱', 'Dreizack'], ['⛵', 'Segel'], ['🖐️', 'Hand'], ['🐘', 'Rüssel'], ['🚩', 'Fahne'], ['⛄', 'Schneemann'], ['🎈', 'Ballon']];
+const ROUTE = [['🦶', 'Füße'], ['🦵', 'Knie'], ['👖', 'Hosentasche'], ['🫃', 'Bauch'], ['🖐️', 'Hände'], ['💪', 'Arme'], ['👄', 'Mund'], ['👃', 'Nase'], ['👀', 'Augen'], ['💇', 'Haare']];
+const NAMEN = [['Fuchs', '🦊'], ['Vogel', '🐦'], ['Wolf', '🐺'], ['Berg', '⛰️'], ['Koch', '🍳'], ['Bäcker', '🥨'], ['Fischer', '🎣'], ['König', '👑'], ['Rose', '🌹'], ['Baum', '🌳'],
+  ['Stern', '⭐'], ['Hahn', '🐓'], ['Schneider', '✂️'], ['Jäger', '🏹'], ['Winter', '❄️'], ['Sommer', '☀️'], ['Schmied', '🔨'], ['Bauer', '🚜'], ['Schuster', '👞'], ['Engel', '👼'],
+  ['Hase', '🐇'], ['Blume', '🌼'], ['Schlüter', '🔑'], ['Glocke', '🔔']];
+const FACES = [['👩‍🦰', 'Frau'], ['👨‍🦳', 'Herr'], ['🧔', 'Herr'], ['👩‍🦱', 'Frau'], ['👱‍♂️', 'Herr'], ['👵', 'Frau'], ['👴', 'Herr'], ['👨‍🦲', 'Herr'], ['👩‍🦳', 'Frau'], ['👨‍🦰', 'Herr'],
+  ['👱‍♀️', 'Frau'], ['🧕', 'Frau'], ['👳‍♂️', 'Herr'], ['🤠', 'Herr'], ['👩', 'Frau'], ['👨', 'Herr'], ['🧑‍🦱', 'Herr'], ['👩‍🦲', 'Frau']];
+
+// ---------------------------------------------------------------- Regeln (rein)
+function shuffle(a, rnd) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
+function sample(a, n, rnd) { return shuffle(a, rnd).slice(0, n); }
+function levelStep(l, ok) { return clamp(l + (ok ? 1 : -1), 1, 10); }
+// Umfang je Stufe
+const N = {
+  kette: l => 3 + l,                                   // Woerter
+  zahlen: l => l + 1,                                  // Ziffern (ab Stufe 3; darunter Bilder-Quiz)
+  route: l => Math.min(10, 2 + l),                     // Stationen
+  namen: l => Math.min(9, 2 + Math.ceil(l * 0.7)),     // Gesichter
+  rueck: l => 2 + l,                                   // Laenge der Kette
+  anders: l => [4, 4, 6, 6, 9, 9, 12, 12, 16, 16][l - 1],  // Felder
+  wegGrid: l => l <= 3 ? 3 : l <= 7 ? 4 : 5, weg: l => 2 + l,
+};
+// Wann gilt eine Runde als geschafft (dann geht es eine Stufe hoeher)?
+const PASS = {
+  kette: (n, errors) => errors <= Math.max(1, Math.floor(n / 6)),
+  quiz: (n, right) => right >= n - 1,
+  zahlen: (target, typed) => target === typed,
+  route: (n, right) => right >= n - (n > 5 ? 1 : 0),
+  namen: (n, right) => right >= n - (n > 5 ? 1 : 0),
+  rueck: (n, errors) => errors === 0,
+  anders: (n, right) => right >= 2,
+  weg: (n, errors) => errors === 0,
+};
+function cols(n) { return n <= 4 ? 2 : n <= 9 ? 3 : 4; }
+// Eine Runde vorbereiten. rnd = Zufallsquelle (im Test fest).
+function makeRound(g, l, rnd) {
+  if (g === 'kette') { const s = sample(OBJ, N.kette(l) + (l >= 5 ? 2 : 0), rnd); return { items: s.slice(0, N.kette(l)), extra: s.slice(N.kette(l)) }; }
+  if (g === 'zahlen') { if (l < 3) return { quiz: shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rnd) }; let s = ''; while (s.length < N.zahlen(l)) s += Math.floor(rnd() * 10); return { num: s }; }
+  if (g === 'route') { const n = N.route(l), s = sample(OBJ, n + 3, rnd); return { stations: ROUTE.slice(0, n), items: s.slice(0, n), extra: s.slice(n), order: l >= 5 ? shuffle(ROUTE.slice(0, n).map((x, i) => i), rnd) : ROUTE.slice(0, n).map((x, i) => i) }; }
+  if (g === 'namen') { const n = N.namen(l), f = sample(FACES, n, rnd), nm = sample(NAMEN, n + 5, rnd); return { people: f.map((x, i) => ({ face: x[0], anrede: x[1], name: nm[i][0], bild: nm[i][1] })), extra: nm.slice(n).map(x => x[0]), order: shuffle(f.map((x, i) => i), rnd) }; }
+  if (g === 'rueck') return { items: sample(OBJ, N.rueck(l), rnd) };
+  if (g === 'anders') { const n = N.anders(l), out = []; for (let k = 0; k < 3; k++) { const s = sample(OBJ, n + 1, rnd); out.push({ cells: s.slice(0, n), pos: Math.floor(rnd() * n), neu: s[n] }); } return { grids: out }; }
+  if (g === 'weg') { const gr = N.wegGrid(l), all = []; for (let i = 0; i < gr * gr; i++) all.push(i); return { grid: gr, path: sample(all, N.weg(l), rnd) }; }
+  return null;
+}
+// Vier Antwortmoeglichkeiten: die richtige plus drei falsche, gemischt.
+function options(right, pool, n, rnd) { return shuffle([right].concat(sample(pool.filter(x => x !== right), n - 1, rnd)), rnd); }
+
+// Merkpalast: eigene Routen und Listen. Alles hier ist rein und im Selbsttest.
+const PAL = { max: 30, len: 40, min: 3 };
+const VORLAGE = ['Haustür', 'Flur', 'Garderobe', 'Küche', 'Kühlschrank', 'Esstisch', 'Sofa', 'Fernseher', 'Badewanne', 'Bett'];
+// Eingabe "eine Zeile je Eintrag" aufräumen: leere und doppelte Zeilen fallen weg.
+function parseLines(text) {
+  const out = [], seen = new Set();
+  String(text).split(/\r?\n/).forEach(z => {
+    const s = z.replace(/\s+/g, ' ').trim().slice(0, PAL.len).trim(), k = s.toLowerCase();
+    if (s && !seen.has(k) && out.length < PAL.max) { seen.add(k); out.push(s); }
+  });
+  return out;
+}
+// Ist die Liste länger als die Route, wird sie in Teile von Routenlänge zerlegt: [[von, bis), ...].
+function palastParts(nItems, nStations) { const out = []; if (nStations < 1) return out; for (let a = 0; a < nItems; a += nStations) out.push([a, Math.min(nItems, a + nStations)]); return out; }
+function makePalastRound(stations, items, part, rnd) {
+  const pt = palastParts(items.length, stations.length)[part], its = items.slice(pt[0], pt[1]), idx = its.map((x, i) => i);
+  return { stations: stations.slice(0, its.length), items: its, pool: items, order: its.length >= 5 ? shuffle(idx, rnd) : idx };
+}
+PASS.palast = PASS.route;
+function palastStars(n) { return Math.ceil(n / 2); }
+function agoText(ts, now) {
+  const d = Math.floor((new Date(now).setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 864e5);
+  return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen';
+}
+
+// ---------------------------------------------------------------- Bausteine des Ablaufs
+const G = { active: false, token: 0, game: null, level: 1 };
+const body = html => { $('p-body').innerHTML = html; };
+function later(ms, fn) { const tok = G.token; setTimeout(() => { if (G.active && tok === G.token) fn(); }, ms); }
+function tip(i) { return TIPPS[(i * 5 + G.token) % TIPPS.length]; }
+let actx = null;
+function beep(freq, dur) {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; o.frequency.value = freq; g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur); } catch (e) {}
+}
+// Karten in eigenem Tempo durchblaettern, danach done().
+function memorize(cards, done) {
+  let i = 0;
+  const show = () => {
+    body('<div class="prog">' + (i + 1) + ' von ' + cards.length + '</div>' + cards[i] +
+      '<div class="row" style="margin-top:18px">' + (i ? '<button id="m-back">‹</button>' : '') + '<button class="primary grow" id="m-next">' + (i < cards.length - 1 ? 'Weiter' : 'Gemerkt – abfragen') + '</button></div>');
+    if (i) $('m-back').onclick = () => { i--; show(); };
+    $('m-next').onclick = () => { if (i < cards.length - 1) { i++; show(); } else done(); };
+  };
+  show();
+}
+// Etwas laeuft von selbst ab: Karten nacheinander fuer je ms Millisekunden.
+function autoSeq(cards, ms, done) {
+  let i = 0; const step = () => { if (i >= cards.length) { body('<div class="emo mid">🤔</div>'); later(350, done); return; } body(cards[i]); i++; later(ms, step); }; step();
+}
+// Kacheln in der richtigen Reihenfolge antippen. done(Fehlerzahl).
+function orderRecall(head, tilesArr, seq, done) {
+  let next = 0, errors = 0;
+  body('<div class="prog">' + head + '</div><div class="tiles" id="tl" style="grid-template-columns:repeat(' + cols(tilesArr.length) + ',1fr)">' +
+    tilesArr.map((x, i) => '<button data-i="' + i + '"><i>' + x[0] + '</i>' + esc(x[1]) + '</button>').join('') + '</div><div class="prog" id="tl-n"></div>');
+  const upd = () => { $('tl-n').textContent = next + ' von ' + seq.length; }; upd();
+  $('tl').addEventListener('pointerdown', e => {
+    const b = e.target.closest('button'); if (!b || b.classList.contains('done')) return; e.preventDefault();
+    if (tilesArr[+b.dataset.i] !== seq[next]) { errors++; b.classList.add('err'); setTimeout(() => b.classList.remove('err'), 300); beep(200, 0.12); return; }
+    b.classList.add('done'); b.insertAdjacentHTML('beforeend', '<em>' + (next + 1) + '</em>'); next++; upd(); beep(660, 0.05);
+    if (next >= seq.length) later(350, () => done(errors));
+  });
+}
+// Fragen mit Auswahl nacheinander. qs: [{html, opts: [{html, ok}]}]. done(Zahl der richtigen).
+function choiceRecall(qs, done) {
+  let i = 0, right = 0;
+  const show = () => {
+    const q = qs[i];
+    body('<div class="prog">' + (i + 1) + ' von ' + qs.length + '</div>' + q.html + '<div class="opts">' + q.opts.map((o, k) => '<button data-k="' + k + '">' + o.html + '</button>').join('') + '</div>');
+    $('p-body').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      if ($('p-body').querySelector('.ok,.err')) return;
+      const o = q.opts[+b.dataset.k]; if (o.ok) { right++; beep(660, 0.06); } else beep(200, 0.15);
+      $('p-body').querySelectorAll('[data-k]').forEach(x => { if (q.opts[+x.dataset.k].ok) x.classList.add('ok'); }); if (!o.ok) b.classList.add('err');
+      later(o.ok ? 500 : 1200, () => { i++; if (i < qs.length) show(); else done(right); });
+    });
+  };
+  show();
+}
+function keypad(head, len, done) {
+  let typed = '';
+  body('<div class="prog">' + head + '</div><div class="typed" id="ty">&nbsp;</div><div class="keys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0].map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div>');
+  $('p-body').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    if (typed.length >= len) return;
+    if (b.dataset.k === '⌫') typed = typed.slice(0, -1); else typed += b.dataset.k;
+    $('ty').textContent = typed || ' '; if (typed.length >= len) later(250, () => done(typed));
+  });
+}
+
+function range(n) { const a = []; for (let i = 0; i < n; i++) a.push(i); return a; }
+
+// ================================================================ Raetsel-Erzeuger Denken (rein)
+// ---- 1. Zahlenreihen: {terms, answer, opts, rule}
+function makeReihe(l, rnd) {
+  const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const gen = (n, f) => { const a = []; for (let i = 0; i < n; i++) a.push(f(i, a)); return a; };
+  let t, rule;
+  if (l <= 2) { const k = l === 1 ? ri(1, 5) : ri(2, 10), s = ri(1, l === 1 ? 10 : 30); t = gen(6, i => s + k * i); rule = 'immer +' + k; }
+  else if (l === 3) { const k = ri(2, 9), s = ri(60, 99); t = gen(6, i => s - k * i); rule = 'immer −' + k; }
+  else if (l === 4) { const k = ri(2, 3), s = ri(1, 4); t = gen(6, i => s * Math.pow(k, i)); rule = 'immer ×' + k; }
+  else if (l === 5) { const a = ri(1, 5), b = ri(6, 10), s = ri(1, 20); t = gen(6, (i, x) => i ? x[i - 1] + (i % 2 ? a : b) : s); rule = 'abwechselnd +' + a + ' und +' + b; }
+  else if (l === 6) { const s = ri(1, 10), d = ri(1, 3); t = gen(6, (i, x) => i ? x[i - 1] + d + i - 1 : s); rule = 'der Abstand wächst jedes Mal um 1 (+' + d + ', +' + (d + 1) + ', +' + (d + 2) + ' …)'; }
+  else if (l === 7) {
+    if (rnd() < 0.5) { const a = ri(1, 5), b = ri(1, 5); t = gen(6, (i, x) => i === 0 ? a : i === 1 ? b : x[i - 1] + x[i - 2]); rule = 'jede Zahl ist die Summe der beiden davor'; }
+    else { const s = ri(1, 4); t = gen(6, i => (s + i) * (s + i)); rule = 'Quadratzahlen (' + s + '·' + s + ', ' + (s + 1) + '·' + (s + 1) + ' …)'; }
+  }
+  else if (l === 8) { const c = ri(1, 2), s = ri(3, 6); t = gen(6, (i, x) => i ? (i % 2 ? x[i - 1] * 2 : x[i - 1] - c) : s); rule = 'abwechselnd ×2 und −' + c; }
+  else if (l === 9) { const s1 = ri(1, 9), k1 = ri(2, 5), s2 = ri(20, 40), k2 = ri(2, 6); t = gen(7, i => i % 2 === 0 ? s1 + k1 * (i / 2) : s2 - k2 * ((i - 1) / 2)); rule = 'zwei Reihen im Wechsel: eine immer +' + k1 + ', die andere immer −' + k2; }
+  else { const k = ri(2, 3), c = ri(1, 4), s = ri(1, 3); t = gen(6, (i, x) => i ? x[i - 1] * k + c : s); rule = 'immer ×' + k + ' und dann +' + c; }
+  const answer = t[t.length - 1], set = [answer]; let guard = 0;
+  while (set.length < 4 && guard++ < 200) { const d = ri(1, answer > 60 ? 12 : 5) * (rnd() < 0.5 ? -1 : 1), c = answer + d; if (set.indexOf(c) < 0) set.push(c); }
+  return { terms: t.slice(0, -1), answer, opts: shuffle(set, rnd), rule };
+}
+// ---- 2. Muster (3x3): jede Zelle {s: Form, c: Farbe, n: Anzahl}. modes je Eigenschaft:
+// 'const' ueberall gleich, 'row' je Zeile gleich, 'col' je Spalte gleich, 'latin' jede Zeile und Spalte alle drei.
+const MUSTER_MODES = [null, ['col', 'const', 'const'], ['latin', 'const', 'const'], ['latin', 'row', 'const'], ['latin', 'col', 'const'], ['latin', 'latin', 'const'],
+  ['latin', 'latin', 'const'], ['latin', 'row', 'col'], ['latin', 'latin', 'col'], ['latin', 'latin', 'latin'], ['latin', 'latin', 'latin']];
+function makeMuster(l, rnd) {
+  const modes = MUSTER_MODES[l], keys = ['s', 'c', 'n'], fns = modes.map((m, i) => {
+    const perm = shuffle([0, 1, 2], rnd), a = 1 + (l >= 6 ? Math.floor(rnd() * 2) : 0), b = Math.floor(rnd() * 3);
+    return m === 'const' ? () => perm[0] : m === 'row' ? r => perm[r] : m === 'col' ? (r, c) => perm[c] : (r, c) => perm[(r * a + c + b) % 3];
+  });
+  const cells = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const o = {}; keys.forEach((k, i) => { o[k] = fns[i](r, c); }); cells.push(o); }
+  const miss = l >= 6 ? Math.floor(rnd() * 9) : 8, right = cells[miss], same = (x, y) => x.s === y.s && x.c === y.c && x.n === y.n;
+  const opts = [right], want = l >= 5 ? 6 : 4; let guard = 0;
+  while (opts.length < want && guard++ < 300) {
+    const o = { s: right.s, c: right.c, n: right.n }, k = keys[Math.floor(rnd() * 3)]; o[k] = (o[k] + 1 + Math.floor(rnd() * 2)) % 3;
+    if (rnd() < 0.3) { const k2 = keys[Math.floor(rnd() * 3)]; o[k2] = (o[k2] + 1) % 3; }
+    if (!opts.some(x => same(x, o))) opts.push(o);
+  }
+  return { cells, miss, modes, opts: shuffle(opts, rnd), right };
+}
+// Passt die Zelle x an die Stelle miss? (fuer den Selbsttest: genau eine Auswahl darf passen)
+function musterFits(M, x) {
+  const r0 = Math.floor(M.miss / 3), c0 = M.miss % 3, at = (r, c) => r === r0 && c === c0 ? x : M.cells[r * 3 + c];
+  return ['s', 'c', 'n'].every((k, i) => {
+    const m = M.modes[i], row = [0, 1, 2].map(c => at(r0, c)[k]), col = [0, 1, 2].map(r => at(r, c0)[k]), other = (r0 + 1) % 3;
+    if (m === 'const') return x[k] === at(other, c0)[k];
+    if (m === 'row') return row[0] === row[1] && row[1] === row[2];
+    if (m === 'col') return col[0] === col[1] && col[1] === col[2];
+    return new Set(row).size === 3 && new Set(col).size === 3;
+  });
+}
+// ---- 3. Platz-Raetsel: n Tiere in einer Reihe, Hinweise mit genau einer Loesung.
+const TIERE = [['🐶', 'Der Hund', 'dem Hund'], ['🐱', 'Die Katze', 'der Katze'], ['🐭', 'Die Maus', 'der Maus'], ['🐸', 'Der Frosch', 'dem Frosch'],
+  ['🦊', 'Der Fuchs', 'dem Fuchs'], ['🐻', 'Der Bär', 'dem Bären'], ['🐰', 'Der Hase', 'dem Hasen'], ['🦉', 'Die Eule', 'der Eule']];
+const PLATZ_N = [0, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6];
+function platzTypes(l) { return ['pos', 'ld'].concat(l >= 3 ? ['neben', 'links'] : [], l >= 5 ? ['nichtpos', 'nichtneben'] : [], l >= 7 ? ['zwischen'] : []); }
+function platzMaxPos(l) { return l >= 8 ? 0 : l >= 5 ? 1 : 9; }
+function clueOk(c, p) {
+  const pos = x => p.indexOf(x), d = Math.abs(pos(c.a) - pos(c.b));
+  if (c.t === 'pos') return pos(c.a) === c.k; if (c.t === 'nichtpos') return pos(c.a) !== c.k;
+  if (c.t === 'ld') return pos(c.a) + 1 === pos(c.b); if (c.t === 'links') return pos(c.a) < pos(c.b);
+  if (c.t === 'neben') return d === 1; if (c.t === 'nichtneben') return d !== 1;
+  const x = pos(c.a), y = pos(c.b), z = pos(c.c); return (y < x && x < z) || (z < x && x < y);
+}
+function perms(n) { const out = [], go = (cur, rest) => { if (!rest.length) { out.push(cur); return; } rest.forEach((x, i) => go(cur.concat([x]), rest.slice(0, i).concat(rest.slice(i + 1)))); }; go([], range(n)); return out; }
+function solutions(n, clues) { return perms(n).filter(p => clues.every(c => clueOk(c, p))); }
+function makePlatz(l, rnd) {
+  const n = PLATZ_N[l], types = platzTypes(l), all = perms(n), animals = sample(TIERE, n, rnd);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const sol = shuffle(range(n), rnd), pos = x => sol.indexOf(x); let cand = [];
+    for (let a = 0; a < n; a++) {
+      cand.push({ t: 'pos', a, k: pos(a) }); for (let k = 0; k < n; k++) if (k !== pos(a)) cand.push({ t: 'nichtpos', a, k });
+      for (let b = 0; b < n; b++) { if (a === b) continue; const d = Math.abs(pos(a) - pos(b));
+        if (pos(a) + 1 === pos(b)) cand.push({ t: 'ld', a, b }); if (pos(a) < pos(b)) cand.push({ t: 'links', a, b });
+        if (a < b) cand.push({ t: d === 1 ? 'neben' : 'nichtneben', a, b });
+        for (let c = b + 1; c < n; c++) { if (c === a) continue; const x = pos(a), y = pos(b), z = pos(c); if ((y < x && x < z) || (z < x && x < y)) cand.push({ t: 'zwischen', a, b, c }); } }
+    }
+    cand = shuffle(cand.filter(c => types.indexOf(c.t) >= 0), rnd); let nPos = 0; const maxPos = platzMaxPos(l);
+    cand = cand.filter(c => c.t !== 'pos' || nPos++ < maxPos);
+    let alive = all, chosen = [];
+    for (const c of cand) { const next = alive.filter(p => clueOk(c, p)); if (next.length < alive.length) { chosen.push(c); alive = next; } if (alive.length === 1) break; }
+    if (alive.length !== 1) continue;
+    for (let i = chosen.length - 1; i >= 0; i--) { const rest = chosen.slice(0, i).concat(chosen.slice(i + 1)); if (solutions(n, rest).length === 1) chosen = rest; }
+    return { n, animals, sol, clues: chosen };
+  }
+  const sol = range(n); return { n, animals, sol, clues: sol.map(a => ({ t: 'pos', a, k: a })) };      // Notausgang, praktisch nie erreicht
+}
+function clueText(c, an, n) {
+  const N = x => an[x][1], D = x => an[x][2], P = k => k === 0 ? 'ganz links' : k === n - 1 ? 'ganz rechts' : 'auf Platz ' + (k + 1);
+  return c.t === 'pos' ? N(c.a) + ' steht ' + P(c.k) + '.' : c.t === 'nichtpos' ? N(c.a) + ' steht nicht ' + P(c.k) + '.'
+    : c.t === 'ld' ? N(c.a) + ' steht direkt links von ' + D(c.b) + '.' : c.t === 'links' ? N(c.a) + ' steht irgendwo links von ' + D(c.b) + '.'
+    : c.t === 'neben' ? N(c.a) + ' steht direkt neben ' + D(c.b) + '.' : c.t === 'nichtneben' ? N(c.a) + ' steht nicht neben ' + D(c.b) + '.'
+    : N(c.a) + ' steht irgendwo zwischen ' + D(c.b) + ' und ' + D(c.c) + '.';
+}
+// ---- 4. Vergleichen: Kette von Vergleichen, daraus eine Frage.
+const KINDER = ['Mia', 'Ben', 'Lea', 'Tom', 'Ida', 'Max', 'Pia', 'Jan', 'Zoe', 'Emil'];
+const DIMS = [['größer', 'kleiner', 'am größten', 'am kleinsten'], ['älter', 'jünger', 'am ältesten', 'am jüngsten'], ['schneller', 'langsamer', 'am schnellsten', 'am langsamsten']];
+const VGL_N = [0, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6];
+function makeVergleich(l, rnd) {
+  const n = VGL_N[l], o = sample(KINDER, n, rnd), dim = DIMS[Math.floor(rnd() * DIMS.length)];
+  const stmts = shuffle(range(n - 1).map(i => rnd() < 0.5 ? o[i] + ' ist ' + dim[0] + ' als ' + o[i + 1] + '.' : o[i + 1] + ' ist ' + dim[1] + ' als ' + o[i] + '.'), rnd);
+  const kinds = l <= 3 ? ['top', 'bottom'] : l <= 6 ? ['top', 'bottom', 'pair'] : ['pair', 'count', 'bottom'], kind = kinds[Math.floor(rnd() * kinds.length)];
+  let frage, opts, answer;
+  if (kind === 'top') { frage = 'Wer ist ' + dim[2] + '?'; opts = shuffle(o, rnd); answer = o[0]; }
+  else if (kind === 'bottom') { frage = 'Wer ist ' + dim[3] + '?'; opts = shuffle(o, rnd); answer = o[n - 1]; }
+  else if (kind === 'pair') { const i = Math.floor(rnd() * (n - 2)), j = i + 2 + Math.floor(rnd() * (n - i - 2)); frage = 'Wer ist ' + dim[0] + ': ' + (rnd() < 0.5 ? o[i] + ' oder ' + o[j] : o[j] + ' oder ' + o[i]) + '?'; opts = shuffle([o[i], o[j]], rnd); answer = o[i]; }
+  else { const i = Math.floor(rnd() * n); frage = 'Wie viele sind ' + dim[0] + ' als ' + o[i] + '?'; opts = range(n).map(String); answer = String(i); }
+  return { stmts, frage, opts, answer, order: o, dim };
+}
+// ---- 5. Code knacken
+const FARBEN = ['🔴', '🟡', '🟢', '🔵', '🟣', '🟠', '⚪'];
+const CODE_P = [null, [3, 3, 8], [3, 4, 8], [3, 5, 8], [4, 4, 8], [4, 5, 8], [4, 6, 8], [4, 6, 7], [5, 6, 8], [5, 7, 8], [5, 7, 7]];   // Stellen, Farben, Versuche
+function makeCode(l, rnd) { const p = CODE_P[l]; return { pegs: p[0], colors: p[1], tries: p[2], code: l < 4 ? sample(range(p[1]), p[0], rnd) : range(p[0]).map(() => Math.floor(rnd() * p[1])) }; }
+// Rueckmeldung: wie viele stimmen ganz (Farbe und Platz), wie viele nur in der Farbe.
+function feedback(code, guess) {
+  let exact = 0; const a = {}, b = {};
+  code.forEach((c, i) => { if (guess[i] === c) exact++; else { a[c] = (a[c] || 0) + 1; b[guess[i]] = (b[guess[i]] || 0) + 1; } });
+  let color = 0; Object.keys(a).forEach(k => { color += Math.min(a[k], b[k] || 0); });
+  return { exact, color };
+}
+// ---- 6. Mini-Sudoku: 4x4 (Kaestchen 2x2) oder 6x6 (Kaestchen 2 hoch, 3 breit)
+const SD_GIVEN = [0, 10, 9, 8, 7, 6, 22, 20, 18, 16, 14];
+function sdDims(l) { return l <= 5 ? { n: 4, bh: 2, bw: 2 } : { n: 6, bh: 2, bw: 3 }; }
+function sdCan(g, d, i, v) {
+  const r = Math.floor(i / d.n), c = i % d.n, br = r - r % d.bh, bc = c - c % d.bw;
+  for (let k = 0; k < d.n; k++) if (g[r * d.n + k] === v || g[k * d.n + c] === v) return false;
+  for (let y = 0; y < d.bh; y++) for (let x = 0; x < d.bw; x++) if (g[(br + y) * d.n + bc + x] === v) return false;
+  return true;
+}
+// Zaehlt Loesungen bis hoechstens limit. order = Reihenfolge, in der Werte probiert werden.
+function sdCount(g, d, limit, order) {
+  const i = g.indexOf(0); if (i < 0) return 1; let cnt = 0;
+  for (const v of order || range(d.n).map(x => x + 1)) { if (!sdCan(g, d, i, v)) continue; g[i] = v; cnt += sdCount(g, d, limit - cnt, order); g[i] = 0; if (cnt >= limit) break; }
+  return cnt;
+}
+function sdSolve(g, d, rnd) { const i = g.indexOf(0); if (i < 0) return true; for (const v of shuffle(range(d.n).map(x => x + 1), rnd)) { if (!sdCan(g, d, i, v)) continue; g[i] = v; if (sdSolve(g, d, rnd)) return true; g[i] = 0; } return false; }
+function makeSudoku(l, rnd) {
+  const d = sdDims(l), sol = new Array(d.n * d.n).fill(0); sdSolve(sol, d, rnd);
+  const puz = sol.slice(); let givens = puz.length;
+  for (const i of shuffle(range(puz.length), rnd)) { if (givens <= SD_GIVEN[l]) break; const v = puz[i]; puz[i] = 0; if (sdCount(puz.slice(), d, 2) === 1) givens--; else puz[i] = v; }
+  return { d, sol, puz };
+}
+// ---- 7. Schlussfolgern: zwei Aussagen und eine Behauptung. valid = folgt sicher.
+// q: alle | kein | einige (Gruppen) oder ist | istnicht (x = eine Figur).
+const FORMEN = [
+  { min: 1, p: [['alle', 'A', 'B'], ['ist', 'x', 'A']], c: ['ist', 'x', 'B'], valid: true, why: 'Alle A sind B, und x ist ein A. Also ist x auch ein B.' },
+  { min: 1, p: [['alle', 'A', 'B'], ['ist', 'x', 'B']], c: ['ist', 'x', 'A'], valid: false, why: 'Alle A sind B, aber nicht jedes B muss ein A sein. x könnte ein anderes B sein.' },
+  { min: 1, p: [['kein', 'A', 'B'], ['ist', 'x', 'A']], c: ['istnicht', 'x', 'B'], valid: true, why: 'Kein A ist ein B, und x ist ein A. Also kann x kein B sein.' },
+  { min: 2, p: [['einige', 'A', 'B'], ['ist', 'x', 'A']], c: ['ist', 'x', 'B'], valid: false, why: 'Nur einige A sind B. Ob x dazugehört, weiß man nicht.' },
+  { min: 4, p: [['alle', 'A', 'B'], ['istnicht', 'x', 'B']], c: ['istnicht', 'x', 'A'], valid: true, why: 'Wäre x ein A, müsste x auch ein B sein. x ist aber kein B.' },
+  { min: 4, p: [['alle', 'A', 'B'], ['istnicht', 'x', 'A']], c: ['istnicht', 'x', 'B'], valid: false, why: 'x ist kein A, könnte aber trotzdem ein B sein: Es gibt vielleicht B, die keine A sind.' },
+  { min: 4, p: [['alle', 'A', 'B'], ['alle', 'B', 'C']], c: ['alle', 'A', 'C'], valid: true, why: 'Jedes A ist ein B, jedes B ist ein C. Also ist jedes A ein C.' },
+  { min: 5, p: [['alle', 'A', 'B'], ['alle', 'B', 'C']], c: ['alle', 'C', 'A'], valid: false, why: 'Umgekehrt gilt es nicht: Es kann C geben, die keine A sind.' },
+  { min: 7, p: [['alle', 'A', 'B'], ['kein', 'B', 'C']], c: ['kein', 'A', 'C'], valid: true, why: 'Jedes A ist ein B, und kein B ist ein C. Also ist auch kein A ein C.' },
+  { min: 7, p: [['alle', 'A', 'B'], ['einige', 'B', 'C']], c: ['einige', 'A', 'C'], valid: false, why: 'Die B, die C sind, müssen keine A sein.' },
+  { min: 8, p: [['einige', 'A', 'B'], ['alle', 'B', 'C']], c: ['einige', 'A', 'C'], valid: true, why: 'Die A, die B sind, sind damit auch C.' },
+  { min: 8, p: [['kein', 'A', 'B'], ['kein', 'B', 'C']], c: ['kein', 'A', 'C'], valid: false, why: 'Aus zwei „kein“ folgt nichts: A und C könnten sogar dasselbe sein.' }];
+const QUATSCH = [['Blubb', 'Blubbs'], ['Zapp', 'Zapps'], ['Mipp', 'Mipps'], ['Quork', 'Quorks'], ['Fnurp', 'Fnurps'], ['Glimm', 'Glimms'], ['Wumpel', 'Wumpel'], ['Zwirbel', 'Zwirbel'], ['Knurz', 'Knurze'], ['Flapp', 'Flapps']];
+const FIGUREN = ['Fips', 'Momo', 'Zotti', 'Kuno', 'Pips', 'Lulu'];
+function stmtText(s, w) {
+  const S = w[s[1]], P = w[s[2]];
+  return s[0] === 'alle' ? 'Alle ' + S[1] + ' sind ' + P[1] + '.' : s[0] === 'kein' ? 'Kein ' + S[0] + ' ist ein ' + P[0] + '.' : s[0] === 'einige' ? 'Einige ' + S[1] + ' sind ' + P[1] + '.'
+    : s[0] === 'ist' ? w.x + ' ist ein ' + P[0] + '.' : w.x + ' ist kein ' + P[0] + '.';
+}
+function makeSchluss(l, rnd) {
+  const f = sample(FORMEN.filter(x => x.min <= l), 1, rnd)[0], q = sample(QUATSCH, 3, rnd), w = { A: q[0], B: q[1], C: q[2], x: FIGUREN[Math.floor(rnd() * FIGUREN.length)] };
+  const sub = t => t.replace(/\bA\b/g, w.A[1]).replace(/\bB\b/g, w.B[1]).replace(/\bC\b/g, w.C[1]).replace(/\bx\b/g, w.x);
+  return { form: f, premises: f.p.map(s => stmtText(s, w)), concl: stmtText(f.c, w), valid: f.valid, why: sub(f.why) };
+}
+// Rechnet nach, ob eine Form wirklich zwingend ist: alle Welten mit 3 Dingen durchprobieren.
+function formValid(f) {
+  const ev = (s, m, x) => { const S = m[s[1]], P = m[s[2]];
+    return s[0] === 'alle' ? (S & ~P) === 0 : s[0] === 'kein' ? (S & P) === 0 : s[0] === 'einige' ? (S & P) !== 0 : s[0] === 'ist' ? (P >> x & 1) === 1 : (P >> x & 1) === 0; };
+  for (let A = 0; A < 8; A++) for (let B = 0; B < 8; B++) for (let C = 0; C < 8; C++) for (let x = 0; x < 3; x++) { const m = { A, B, C }; if (f.p.every(s => ev(s, m, x)) && !ev(f.c, m, x)) return false; }
+  return true;
+}
+
+// Fragen mit Auswahl; nach jeder Antwort die Erklaerung, weiter per Knopf. done(Zahl der richtigen).
+function quiz(qs, done) {
+  let i = 0, right = 0;
+  const show = () => {
+    const q = qs[i];
+    body('<div class="prog">Aufgabe ' + (i + 1) + ' von ' + qs.length + '</div>' + q.html + '<div class="opts' + (q.opts.length === 6 || q.opts.length === 3 ? ' three' : '') + '">' + q.opts.map((o, k) => '<button data-k="' + k + '">' + o.html + '</button>').join('') + '</div><div id="q-after"></div>');
+    $('p-body').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      if ($('q-next')) return;
+      const o = q.opts[+b.dataset.k]; if (o.ok) { right++; beep(660, 0.06); } else beep(200, 0.15);
+      $('p-body').querySelectorAll('[data-k]').forEach(x => { if (q.opts[+x.dataset.k].ok) x.classList.add('ok'); }); if (!o.ok) b.classList.add('err');
+      $('q-after').innerHTML = (q.why ? '<div class="why">' + q.why + '</div>' : '') + '<button class="primary block" id="q-next">' + (i < qs.length - 1 ? 'Weiter' : 'Auswertung') + '</button>';
+      $('q-next').onclick = () => { i++; if (i < qs.length) show(); else done(right); };
+    });
+  };
+  show();
+}
+const FORM = ['●', '▲', '■'], FCOL = ['#E5674F', '#3FB6A8', '#E0A93B'];
+function fig(x) { return '<span class="fig" style="color:' + FCOL[x.c] + '">' + FORM[x.s].repeat(x.n + 1) + '</span>'; }
+// Runde auswerten: Stufe anpassen, Sterne gutschreiben, Tagesaufgabe abhaken, Ergebnis zeigen.
+function finishRound(ok, summary, solution) {
+  const p = prof(), g = G.game, old = G.level, neu = levelStep(old, ok);
+  p.levels[g] = neu; const st = p.stats[g] || (p.stats[g] = { n: 0, ok: 0, best: 0 });
+  st.n++; if (ok) { st.ok++; st.best = Math.max(st.best, old); p.stars += old; }
+  const bonus = markDaily(p, g, Date.now());
+  save(); G.token++; beep(ok ? 880 : 300, ok ? 0.25 : 0.3);
+  body('<div class="center"><div class="emo mid">' + (ok ? '🎉' : '🙃') + '</div><div class="big">' + (ok ? 'Geschafft!' : 'Knapp daneben') + '</div><div class="muted">' + summary + '</div>' +
+    '<div class="muted small" style="margin-top:6px">' + (neu > old ? 'Weiter mit Stufe ' + neu + ' · +' + old + ' ⭐' : neu < old ? 'Nächste Runde eine Stufe leichter (' + neu + ')' : ok ? 'Höchste Stufe gehalten · +' + old + ' ⭐' : 'Stufe ' + neu + ' bleibt') + '</div>' +
+    (bonus ? '<div class="good" style="margin-top:6px;font-weight:700">Tagesaufgabe komplett · +' + DAILY.bonus + ' ⭐</div>' : '') + '</div>' +
+    (solution ? '<div class="sol">' + solution + '</div>' : '') + '<button class="primary block" id="r-again">Noch eine Runde</button><button class="block" id="r-done">Fertig</button>');
+  $('r-again').onclick = () => startGame(g, true); $('r-done').onclick = () => history.back();
+}
+
+// ---------------------------------------------------------------- Wiederholung und Tagesaufgabe (rein)
+// Merkpalast: nach dem Einprägen Abfrage nach 1, 3, 7 und 21 Tagen. step = Zahl der geschafften Wiederholungen.
+const REVIEW_DAYS = [1, 3, 7, 21];
+function dayStart(ts) { return new Date(ts).setHours(0, 0, 0, 0); }
+function addDays(ts, n) { const d = new Date(dayStart(ts)); d.setDate(d.getDate() + n); return d.getTime(); }
+// rev: bisheriger Stand oder null. Rückgabe: neuer Stand oder null (nichts planen).
+function reviewNext(rev, ok, nurAbfragen, now) {
+  if (!ok) return rev ? { step: 0, due: addDays(now, 1) } : null;          // nicht geschafft: morgen neu
+  if (!rev || !nurAbfragen) return { step: 0, due: addDays(now, REVIEW_DAYS[0]) }; // (neu) eingeprägt
+  if (rev.due == null || rev.due > now) return rev;                           // zu früh oder schon fertig: zählt nicht
+  const s = rev.step + 1;
+  return s >= REVIEW_DAYS.length ? { step: s, due: null } : { step: s, due: addDays(now, REVIEW_DAYS[s]) };
+}
+function reviewKey(r, li, part) { return r.id + '|' + li.id + '|' + part; }
+// Alle heute fälligen Wiederholungen eines Spielers (gelöschte Routen und Listen fallen weg).
+function dueReviews(p, now) {
+  const out = [];
+  Object.keys(p.reviews || {}).forEach(k => {
+    const v = p.reviews[k], [rid, lid, pt] = k.split('|'), r = (p.palaces || []).find(x => x.id === rid), li = (p.lists || []).find(x => x.id === lid), part = +pt;
+    if (!r || !li || part >= palastParts(li.items.length, r.stations.length).length) return;
+    if (v.due != null && v.due <= now) out.push({ r, li, part, rev: v });
+  });
+  return out.sort((a, b) => a.rev.due - b.rev.due);
+}
+function reviewText(rev, now) {
+  if (!rev) return '';
+  if (rev.due == null) return 'Sitzt: alle ' + REVIEW_DAYS.length + ' Wiederholungen geschafft';
+  const d = Math.round((dayStart(rev.due) - dayStart(now)) / 864e5);
+  return 'Wiederholung ' + Math.min(rev.step + 1, REVIEW_DAYS.length) + ' von ' + REVIEW_DAYS.length + ' ' + (d <= 0 ? 'ist heute fällig' : d === 1 ? 'morgen' : 'in ' + d + ' Tagen');
+}
+// Tagesaufgabe: drei Spiele je Tag und Spieler, mindestens eins aus jedem Bereich, immer dieselben für diesen Tag.
+const DAILY = { n: 3, bonus: 5 };
+function dayKey(ts) { const d = new Date(ts), z = x => (x < 10 ? '0' : '') + x; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) || 1; }
+function seeded(seed) { let s = seed & 0x7fffffff || 1; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+function dailyGames(day, pid) {
+  const rnd = seeded(hashStr(day + '|' + pid)), m = sample(ORDER_M, 1, rnd)[0], d = sample(ORDER_D, 1, rnd)[0];
+  return shuffle([m, d, sample(ORDER.filter(g => g !== m && g !== d), 1, rnd)[0]], rnd);
+}
+// Ein gespieltes Spiel abhaken (geschafft oder nicht). true, wenn damit der Bonus fällig wurde.
+function markDaily(p, g, now) {
+  const day = dayKey(now);
+  if (!p.daily || p.daily.day !== day) p.daily = { day, games: dailyGames(day, p.id), done: [], bonus: false };
+  if (p.daily.games.indexOf(g) < 0 || p.daily.done.indexOf(g) >= 0) return false;
+  p.daily.done.push(g);
+  if (p.daily.done.length < p.daily.games.length || p.daily.bonus) return false;
+  p.daily.bonus = true; p.stars += DAILY.bonus; return true;
+}
+function dailyOf(p, now) { const day = dayKey(now); return p.daily && p.daily.day === day ? p.daily : { day, games: dailyGames(day, p.id), done: [], bonus: false }; }
+
+// ---------------------------------------------------------------- Spiele
+const GAMES = {
+  // ---- Merken
+  kette: { name: 'Geschichten-Kette', icon: '🔗', kind: 't',
+    kurz: 'Eine Liste merken, indem du daraus eine verrückte Geschichte baust.',
+    k: 'Du sollst dir Dinge in der richtigen Reihenfolge merken. Der Trick: Erfinde eine total verrückte Geschichte, in der ein Ding das nächste trifft. Je alberner, desto besser bleibt es im Kopf!',
+    e: 'Verbinde jedes Wort mit dem nächsten zu einem Bild: übertrieben, bewegt, mit Geräusch, Geruch oder Ekel. Das Gehirn behält Ungewöhnliches viel besser als Listen. Geh die Kette beim Abrufen Glied für Glied durch.',
+    run(R, l) {
+      const cards = R.items.map((x, i) => '<div class="emo">' + x[0] + '</div><div class="word">' + esc(x[1]) + '</div>' +
+        (i ? '<div class="tip">Verbinde mit ' + R.items[i - 1][0] + ' ' + esc(R.items[i - 1][1]) + ':<br>' + tip(i) + '</div>' : '<div class="tip">Damit fängt deine Geschichte an.</div>'));
+      memorize(cards, () => orderRecall('Tippe die Dinge in der Reihenfolge deiner Geschichte an', shuffle(R.items.concat(R.extra), Math.random), R.items, errors =>
+        finishRound(PASS.kette(R.items.length, errors), R.items.length + ' Dinge, ' + errors + ' Fehlgriffe', R.items.map(x => x[0]).join(' → '))));
+    } },
+  zahlen: { name: 'Zahlen-Bilder', icon: '🔢', kind: 't',
+    kurz: 'Zahlen merken, indem jede Ziffer ein Bild wird.',
+    k: 'Zahlen sind langweilig, Bilder nicht! Jede Ziffer sieht aus wie ein Ding: Die 2 ist ein Schwan, die 8 ein Schneemann. Aus einer Zahl wird so eine kleine Bildergeschichte.',
+    e: 'Jede Ziffer bekommt ein festes Bild nach ihrer Form. Eine PIN oder Telefonnummer wird damit zu einer kurzen Szene, die du wie in der Geschichten-Kette verknüpfst. Erst die zehn Bilder sicher lernen (Stufe 1 und 2), dann Zahlen merken.',
+    extra: () => '<div class="digits">' + ZIFF.map((z, i) => '<div><b>' + i + '</b><i>' + z[0] + '</i>' + z[1] + '</div>').join('') + '</div>',
+    run(R, l) {
+      if (R.quiz) {
+        choiceRecall(R.quiz.map(d => ({ html: '<div class="center muted">Welches Bild gehört zur</div><div class="emo">' + d + '</div>',
+          opts: options(d, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 4, Math.random).map(x => ({ html: '<i>' + ZIFF[x][0] + '</i>' + ZIFF[x][1], ok: x === d })) })),
+          right => finishRound(PASS.quiz(10, right), right + ' von 10 Bildern richtig', ''));
+        return;
+      }
+      const ds = R.num.split('').map(Number);
+      memorize(['<div class="typed">' + R.num + '</div><div class="center" style="font-size:38px;line-height:1.5">' + ds.map(d => ZIFF[d][0]).join(' ') + '</div>' +
+        '<div class="muted small center">' + ds.map(d => ZIFF[d][1]).join(' · ') + '</div><div class="tip">Bau aus den Bildern eine Geschichte.<br>' + tip(1) + '</div>'],
+        () => keypad('Wie hieß die Zahl?', R.num.length, typed => finishRound(PASS.zahlen(R.num, typed), R.num.length + ' Ziffern', 'Richtig: ' + R.num + (typed !== R.num ? '<br>Du: ' + typed : ''))));
+    } },
+  route: { name: 'Körper-Route', icon: '🧍', kind: 't',
+    kurz: 'Dinge an festen Stellen deines Körpers ablegen und dort wieder abholen.',
+    k: 'Dein Körper ist eine Merk-Straße: Füße, Knie, Hosentasche, Bauch … An jede Stelle klebst du in Gedanken ein Ding, so verrückt wie möglich. Später gehst du die Stellen ab und findest alles wieder.',
+    e: 'Das ist die Loci-Methode, die älteste Merktechnik: feste Orte in fester Reihenfolge, an jedem Ort ein übertriebenes Bild. Die Körper-Route hast du immer dabei; mit der eigenen Wohnung als Route funktioniert es genauso und mit mehr Plätzen.',
+    extra: () => '<div class="sol">' + ROUTE.map(s => s[0] + ' ' + s[1]).join(' → ') + '</div>',
+    run(R, l) {
+      const cards = R.stations.map((s, i) => '<div class="center muted">Station ' + (i + 1) + '</div><div class="emo mid">' + s[0] + ' ← ' + R.items[i][0] + '</div><div class="word">' + esc(s[1]) + ': ' + esc(R.items[i][1]) + '</div><div class="tip">' + tip(i) + '</div>');
+      const pool = R.items.concat(R.extra);
+      memorize(cards, () => choiceRecall(R.order.map(i => ({ html: '<div class="center muted">Was war hier?</div><div class="emo mid">' + R.stations[i][0] + '</div><div class="word">' + esc(R.stations[i][1]) + '</div>',
+        opts: options(R.items[i], pool, 4, Math.random).map(x => ({ html: '<i>' + x[0] + '</i>' + esc(x[1]), ok: x === R.items[i] })) })),
+        right => finishRound(PASS.route(R.items.length, right), right + ' von ' + R.items.length + ' Stationen richtig', R.stations.map((s, i) => s[0] + R.items[i][0]).join('  '))));
+    } },
+  namen: { name: 'Namen & Gesichter', icon: '🧑', kind: 't',
+    kurz: 'Namen behalten, indem du dem Gesicht ein Bild aufsetzt.',
+    k: 'Namen vergisst man schnell. Mach aus dem Namen ein Bild und setz es der Person auf den Kopf: Frau Fuchs bekommt einen Fuchs als Mütze!',
+    e: 'Der Name wird zu einem Bild, das Bild wird an ein auffälliges Merkmal des Gesichts geheftet. Bei echten Namen ohne Bedeutung hilft ein Klang-Bild (Meier → Eimer). Hier üben wir mit Namen, die schon Bilder sind.',
+    run(R, l) {
+      const cards = R.people.map((p, i) => '<div class="emo">' + p.face + '</div><div class="word">' + p.anrede + ' ' + esc(p.name) + '</div><div class="tip">Merkbild ' + p.bild + ': setz es auf das Gesicht.<br>' + tip(i) + '</div>');
+      const pool = R.people.map(p => p.name).concat(R.extra);
+      memorize(cards, () => choiceRecall(R.order.map(i => ({ html: '<div class="center muted">Wie heißt diese Person?</div><div class="emo">' + R.people[i].face + '</div>',
+        opts: options(R.people[i].name, pool, 4, Math.random).map(x => ({ html: esc(x), ok: x === R.people[i].name })) })),
+        right => finishRound(PASS.namen(R.people.length, right), right + ' von ' + R.people.length + ' Namen richtig', R.people.map(p => p.face + ' ' + p.name).join(' · '))));
+    } },
+  rueck: { name: 'Rückwärts-Kette', icon: '🔄', kind: 'a',
+    kurz: 'Dinge blitzen nacheinander auf. Tippe sie rückwärts an.',
+    k: 'Pass auf, was nacheinander kommt, und tippe es dann andersherum an: das Letzte zuerst!', e: 'Trainiert das Arbeitsgedächtnis: Reihenfolge halten und im Kopf umdrehen. Tipp: bau schon beim Zusehen eine Mini-Geschichte.',
+    run(R, l) {
+      const p = prof();
+      autoSeq(R.items.map(x => '<div class="emo">' + x[0] + '</div><div class="word">' + esc(x[1]) + '</div>'), Math.round(900 * AGES[p.age].t), () =>
+        orderRecall('Rückwärts antippen: das Letzte zuerst', shuffle(R.items, Math.random), R.items.slice().reverse(), errors =>
+          finishRound(PASS.rueck(R.items.length, errors), R.items.length + ' Dinge, ' + errors + ' Fehlgriffe', R.items.slice().reverse().map(x => x[0]).join(' → '))));
+    } },
+  anders: { name: 'Was ist anders?', icon: '🕵️', kind: 'a',
+    kurz: 'Ein Bild kurz ansehen. Dann wurde heimlich ein Feld getauscht.',
+    k: 'Schau dir die Bilder gut an. Gleich verschwindet alles, und wenn es wiederkommt, ist ein Bild ausgetauscht. Findest du es?', e: 'Trainiert das visuelle Gedächtnis. Tipp: nicht jedes Feld einzeln lernen, sondern das Ganze als ein Bild mit Zeilen und Ecken.',
+    run(R, l) {
+      const p = prof(); let k = 0, right = 0;
+      const grid = (cells, cls) => '<div class="tiles cells" id="tl" style="grid-template-columns:repeat(' + cols(cells.length) + ',1fr)">' + cells.map((x, i) => '<button data-i="' + i + '" class="' + (cls || '') + '">' + x[0] + '</button>').join('') + '</div>';
+      const one = () => {
+        const gr = R.grids[k];
+        body('<div class="prog">Bild ' + (k + 1) + ' von 3 · gut ansehen</div>' + grid(gr.cells));
+        later(Math.round((2500 + gr.cells.length * 350) * AGES[p.age].t), () => {
+          body('<div class="emo mid">🙈</div>');
+          later(700, () => {
+            const changed = gr.cells.slice(); changed[gr.pos] = gr.neu;
+            body('<div class="prog">Welches Feld ist neu?</div>' + grid(changed));
+            $('tl').addEventListener('pointerdown', e => {
+              const b = e.target.closest('button'); if (!b || $('tl').querySelector('.ok')) return; e.preventDefault();
+              const hit = +b.dataset.i === gr.pos; if (hit) { right++; beep(660, 0.06); } else { b.classList.add('err'); beep(200, 0.15); }
+              $('tl').querySelector('[data-i="' + gr.pos + '"]').classList.add('ok');
+              later(hit ? 600 : 1300, () => { k++; if (k < 3) one(); else finishRound(PASS.anders(3, right), right + ' von 3 gefunden', ''); });
+            });
+          });
+        });
+      };
+      one();
+    } },
+  weg: { name: 'Leuchtweg', icon: '✨', kind: 'a',
+    kurz: 'Felder leuchten nacheinander auf. Tippe denselben Weg nach.',
+    k: 'Die Felder leuchten der Reihe nach auf. Merk dir den Weg und tippe ihn genauso nach!', e: 'Trainiert das räumliche Arbeitsgedächtnis. Tipp: sieh den Weg als eine Form oder Linie, nicht als einzelne Punkte.',
+    run(R, l) {
+      const p = prof(), n = R.grid * R.grid, ms = Math.round(650 * AGES[p.age].t);
+      const draw = lit => '<div class="tiles cells" id="tl" style="grid-template-columns:repeat(' + R.grid + ',1fr)">' + Array.from({ length: n }, (x, i) => '<button data-i="' + i + '" class="' + (i === lit ? 'lit' : '') + '"></button>').join('') + '</div>';
+      let i = 0;
+      const step = () => {
+        if (i >= R.path.length) {
+          let next = 0, errors = 0; body('<div class="prog">Tippe den Weg nach</div>' + draw(-1));
+          $('tl').addEventListener('pointerdown', e => {
+            const b = e.target.closest('button'); if (!b || next >= R.path.length) return; e.preventDefault();
+            if (+b.dataset.i !== R.path[next]) { errors++; b.classList.add('err'); setTimeout(() => b.classList.remove('err'), 300); beep(200, 0.12); return; }
+            b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 250); next++; beep(500 + next * 40, 0.05);
+            if (next >= R.path.length) later(400, () => finishRound(PASS.weg(R.path.length, errors), R.path.length + ' Felder, ' + errors + ' Fehlgriffe', ''));
+          });
+          return;
+        }
+        body('<div class="prog">Zusehen …</div>' + draw(R.path[i])); beep(500 + i * 40, 0.05);
+        later(ms, () => { body('<div class="prog">Zusehen …</div>' + draw(-1)); i++; later(150, step); });
+      };
+      body('<div class="prog">Zusehen …</div>' + draw(-1)); later(600, step);
+    } },
+  // ---- Denken
+  reihe: { name: 'Zahlenreihen', icon: '📈', kurz: 'Wie geht die Reihe weiter?',
+    k: 'In jeder Zahlenreihe steckt eine geheime Regel. Finde sie heraus und wähle die Zahl, die als nächste kommt.',
+    e: 'Jede Reihe folgt einer Regel: feste Schritte, wachsende Schritte, Malnehmen, zwei verschachtelte Reihen. Schau zuerst auf die Abstände zwischen den Zahlen.',
+    run(_, l) {
+      const qs = range(5).map(() => { const R = makeReihe(l, Math.random); return { html: '<div class="seq">' + R.terms.join('  ') + '  <em>?</em></div>', opts: R.opts.map(o => ({ html: String(o), ok: o === R.answer })), why: 'Regel: ' + R.rule + '. Richtig ist ' + R.answer + '.' }; });
+      quiz(qs, right => finishRound(right >= 4, right + ' von 5 richtig', ''));
+    } },
+  muster: { name: 'Muster-Lücke', icon: '🧩', kurz: 'Welches Bild gehört in die Lücke?',
+    k: 'In dem Feld fehlt ein Bild. Schau dir Zeilen und Spalten an: Formen, Farben und Anzahl folgen einer Regel. Welches Bild passt?',
+    e: 'Wie in Matrizentests: Form, Farbe und Anzahl folgen je einer eigenen Regel über Zeilen und Spalten. Prüfe die Eigenschaften einzeln nacheinander, nicht alle auf einmal.',
+    run(_, l) {
+      const qs = range(4).map(() => { const M = makeMuster(l, Math.random);
+        return { html: '<div class="mx">' + M.cells.map((c, i) => i === M.miss ? '<div class="miss">?</div>' : '<div>' + fig(c) + '</div>').join('') + '</div>', opts: M.opts.map(o => ({ html: fig(o), ok: o === M.right })) }; });
+      quiz(qs, right => finishRound(right >= 3, right + ' von 4 richtig', ''));
+    } },
+  platz: { name: 'Wer steht wo?', icon: '🐾', kurz: 'Stell die Tiere nach den Hinweisen in die richtige Reihenfolge.',
+    k: 'Die Tiere stehen in einer Reihe, aber du weißt nicht wie. Lies die Hinweise und stell jedes Tier auf seinen Platz. Tippe erst ein Tier an, dann einen Platz.',
+    e: 'Ein Logikrätsel mit genau einer Lösung. Nutze zuerst die Hinweise, die am meisten festlegen, und schließe dann Plätze aus. Erst ein Tier antippen, dann den Platz.',
+    run(_, l) {
+      const R = makePlatz(l, Math.random), place = new Array(R.n).fill(-1); let sel = -1, fails = 0, viol = [];
+      const draw = () => {
+        body('<ol class="clues">' + R.clues.map((c, i) => '<li class="' + (viol.indexOf(i) >= 0 ? 'viol' : '') + '">' + clueText(c, R.animals, R.n) + '</li>').join('') + '</ol>' +
+          '<div class="slots" style="grid-template-columns:repeat(' + R.n + ',1fr)">' + place.map((a, i) => '<button data-s="' + i + '">' + (a >= 0 ? R.animals[a][0] : '·') + '<small>' + (i + 1) + '</small></button>').join('') + '</div>' +
+          '<div class="pal">' + R.animals.map((a, i) => '<button data-a="' + i + '" class="' + (sel === i ? 'sel' : '') + (place.indexOf(i) >= 0 ? ' used' : '') + '">' + a[0] + '</button>').join('') + '</div>' +
+          '<div class="prog" id="pl-msg" style="margin-top:8px">' + (viol.length ? 'Die roten Hinweise passen noch nicht.' : 'links ist Platz 1') + '</div>' +
+          '<button class="primary block" id="pl-check"' + (place.indexOf(-1) >= 0 ? ' disabled' : '') + '>Prüfen</button>');
+        $('p-body').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = +b.dataset.a, at = place.indexOf(a); if (at >= 0) place[at] = -1; sel = a; viol = []; draw(); });
+        $('p-body').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = +b.dataset.s; if (sel >= 0) { const at = place.indexOf(sel); if (at >= 0) place[at] = -1; place[s] = sel; sel = -1; } else place[s] = -1; viol = []; draw(); });
+        $('pl-check').onclick = () => {
+          viol = R.clues.map((c, i) => clueOk(c, place) ? -1 : i).filter(i => i >= 0);
+          const solStr = R.sol.map(a => R.animals[a][0]).join(' ');
+          if (!viol.length) { finishRound(fails <= 1, fails ? 'Gelöst nach ' + fails + ' Fehlversuch' + (fails > 1 ? 'en' : '') : 'Auf Anhieb gelöst', solStr); return; }
+          fails++; beep(200, 0.15); if (fails >= 3) finishRound(false, 'Drei Fehlversuche', 'Lösung: ' + solStr); else draw();
+        };
+      };
+      draw();
+    } },
+  vergleich: { name: 'Wer ist größer?', icon: '📏', kurz: 'Aus Vergleichen die Reihenfolge erschließen.',
+    k: 'Du bekommst ein paar Sätze, wer größer, älter oder schneller ist. Daraus kannst du die ganze Reihenfolge herausfinden. Tipp: Stell die Kinder im Kopf in eine Reihe.',
+    e: 'Transitives Schließen: Aus einzelnen Vergleichen die Gesamtordnung bilden. Die Sätze stehen durcheinander und wechseln die Richtung (größer und kleiner).',
+    run(_, l) {
+      const qs = range(4).map(() => { const R = makeVergleich(l, Math.random);
+        return { html: '<div class="stm">' + R.stmts.map(esc).join('<br>') + '</div><div class="q">' + esc(R.frage) + '</div>', opts: R.opts.map(o => ({ html: esc(o), ok: o === R.answer })), why: 'Reihenfolge (' + R.dim[2] + ' zuerst): ' + R.order.join(' › ') }; });
+      quiz(qs, right => finishRound(right >= 3, right + ' von 4 richtig', ''));
+    } },
+  code: { name: 'Code knacken', icon: '🔐', kurz: 'Finde den geheimen Farbcode mit möglichst wenigen Versuchen.',
+    k: 'Ich habe mir einen geheimen Farbcode ausgedacht. Rate! Nach jedem Versuch sage ich dir, wie viele Farben am richtigen Platz stehen und wie viele zwar vorkommen, aber woanders hingehören.',
+    e: 'Deduktion wie bei Mastermind: Jede Rückmeldung schließt Möglichkeiten aus. Ab Stufe 4 können Farben doppelt vorkommen. Wähle Versuche, die möglichst viel Neues verraten.',
+    run(_, l) {
+      const R = makeCode(l, Math.random), hist = []; let guess = [];
+      const pegs = a => a.map(c => FARBEN[c]).join('');
+      const draw = () => {
+        body('<div class="prog">' + R.pegs + ' Stellen · ' + R.colors + ' Farben' + (l >= 4 ? ' · doppelt möglich' : ' · jede Farbe höchstens einmal') + ' · Versuch ' + (hist.length + 1) + ' von ' + R.tries + '</div>' +
+          '<div class="hist">' + hist.map(h => '<div>' + pegs(h.g) + '<span>' + h.f.exact + ' richtig · ' + h.f.color + ' falscher Platz</span></div>').join('') + '</div>' +
+          '<div class="seq" id="cd-g">' + range(R.pegs).map(i => guess[i] !== undefined ? FARBEN[guess[i]] : '▫️').join(' ') + '</div>' +
+          '<div class="pal">' + range(R.colors).map(c => '<button data-c="' + c + '">' + FARBEN[c] + '</button>').join('') + '<button data-c="-1">⌫</button></div>' +
+          '<button class="primary block" id="cd-ok"' + (guess.length < R.pegs ? ' disabled' : '') + '>Prüfen</button>');
+        $('p-body').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = +b.dataset.c; if (c < 0) guess.pop(); else if (guess.length < R.pegs) guess.push(c); draw(); });
+        $('cd-ok').onclick = () => {
+          const f = feedback(R.code, guess); hist.push({ g: guess, f }); guess = [];
+          if (f.exact === R.pegs) { finishRound(true, 'Geknackt im ' + hist.length + '. Versuch', pegs(R.code)); return; }
+          if (hist.length >= R.tries) { finishRound(false, 'Alle ' + R.tries + ' Versuche verbraucht', 'Der Code war ' + pegs(R.code)); return; }
+          beep(440, 0.06); draw(); const h = $('p-body').querySelector('.hist'); h.scrollTop = h.scrollHeight;
+        };
+      };
+      draw();
+    } },
+  sudoku: { name: 'Mini-Sudoku', icon: '🔳', kurz: 'In jeder Zeile, Spalte und jedem Kästchen kommt alles genau einmal vor.',
+    k: 'Füll das Feld aus. Die Regel: In jeder Zeile, in jeder Spalte und in jedem dicken Kästchen darf jedes Zeichen nur einmal vorkommen. Tippe erst ein leeres Feld an, dann ein Zeichen.',
+    e: 'Sudoku im Kleinformat: 4×4 bis Stufe 5, danach 6×6 mit Kästchen aus 2×3 Feldern. Jedes Rätsel hat genau eine Lösung und ist ohne Raten lösbar, wenn man die Möglichkeiten je Feld durchgeht.',
+    run(_, l) {
+      const R = makeSudoku(l, Math.random), d = R.d, g = R.puz.slice(), sym = isKid(prof()) && d.n === 4 ? ['', '🍎', '🍌', '🍇', '🍓'] : ['', 1, 2, 3, 4, 5, 6];
+      let sel = g.indexOf(0), wrong = [], fails = 0;
+      const draw = () => {
+        body('<div class="sd" style="grid-template-columns:repeat(' + d.n + ',1fr)">' + g.map((v, i) => { const r = Math.floor(i / d.n), c = i % d.n;
+          return '<button data-i="' + i + '" class="' + (R.puz[i] ? 'giv' : '') + (i === sel ? ' sel' : '') + (wrong.indexOf(i) >= 0 ? ' err' : '') + ((c + 1) % d.bw === 0 && c < d.n - 1 ? ' br' : '') + ((r + 1) % d.bh === 0 && r < d.n - 1 ? ' bb' : '') + '">' + sym[v] + '</button>'; }).join('') + '</div>' +
+          '<div class="pal">' + range(d.n).map(v => '<button data-v="' + (v + 1) + '">' + sym[v + 1] + '</button>').join('') + '<button data-v="0">⌫</button></div>' +
+          '<div class="prog" style="margin-top:8px">' + (wrong.length ? 'Die roten Felder stimmen nicht.' : 'Feld antippen, dann Zeichen wählen') + '</div><button class="ghost block small" id="sd-give">Aufgeben und Lösung zeigen</button>');
+        $('p-body').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!R.puz[i]) { sel = i; draw(); } });
+        $('p-body').querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+          if (sel < 0 || R.puz[sel]) return; g[sel] = +b.dataset.v; wrong = wrong.filter(x => x !== sel);
+          if (g.indexOf(0) < 0) {
+            wrong = g.map((v, i) => v !== R.sol[i] ? i : -1).filter(i => i >= 0);
+            if (!wrong.length) { finishRound(fails <= 1, fails ? 'Gelöst mit ' + fails + ' Fehlversuch' + (fails > 1 ? 'en' : '') : 'Fehlerfrei gelöst', ''); return; }
+            fails++; beep(200, 0.15);
+          } else { const nx = g.indexOf(0, sel + 1); sel = nx >= 0 ? nx : g.indexOf(0); }
+          draw();
+        });
+        $('sd-give').onclick = () => finishRound(false, 'Aufgegeben', 'Lösung:<br>' + range(d.n).map(r => R.sol.slice(r * d.n, r * d.n + d.n).map(v => sym[v]).join(' ')).join('<br>'));
+      };
+      draw();
+    } },
+  schluss: { name: 'Stimmt das sicher?', icon: '🤔', kurz: 'Folgt die Behauptung zwingend aus den zwei Sätzen?',
+    k: 'Hier geht es um Quatsch-Wesen wie Blubbs und Zapps. Du bekommst zwei Sätze, die stimmen. Dann kommt eine Behauptung. Stimmt sie dann ganz sicher, oder könnte es auch anders sein?',
+    e: 'Logisches Schließen mit sinnlosen Begriffen, damit Vorwissen nicht hilft. Gefragt ist, ob die Behauptung zwingend folgt, nicht ob sie möglich ist. Typische Falle: einen Satz einfach umdrehen.',
+    run(_, l) {
+      const qs = range(6).map(() => { const R = makeSchluss(l, Math.random);
+        return { html: '<div class="stm">' + R.premises.map(esc).join('<br>') + '</div><div class="q">Stimmt dann sicher:<br><b>' + esc(R.concl) + '</b></div>', opts: [{ html: 'Ja, sicher', ok: R.valid }, { html: 'Nein, nicht sicher', ok: !R.valid }], why: esc(R.why) }; });
+      quiz(qs, right => finishRound(right >= 5, right + ' von 6 richtig', ''));
+    } },
+};
+// Bereiche: m = Merken (Merkzirkus), d = Denken (Denkzirkus). Reihenfolge wie auf den Bereichsseiten.
+const ORDER_M = ['kette', 'zahlen', 'route', 'namen', 'rueck', 'anders', 'weg'];
+const ORDER_D = ['reihe', 'muster', 'platz', 'vergleich', 'code', 'sudoku', 'schluss'];
+const ORDER = ORDER_M.concat(ORDER_D);
+ORDER_M.forEach(g => { GAMES[g].area = 'm'; }); ORDER_D.forEach(g => { GAMES[g].area = 'd'; });
+const AREAS = { m: { name: 'Merken', icon: '🧠', hash: 'merken' }, d: { name: 'Denken', icon: '🧩', hash: 'denken' } };
+function startGame(g, direkt) {
+  const p = prof(); if (!p) return; const X = GAMES[g];
+  G.active = true; G.token++; G.game = g; G.level = lvl(p, g);
+  $('p-title').textContent = X.icon + ' ' + X.name; $('p-lvl').textContent = 'Stufe ' + G.level; $('play').hidden = false;
+  if (location.hash !== '#play') location.hash = 'play';
+  // Merk-Spiele bekommen ihre Runde aus makeRound, Rätsel erzeugen ihre Aufgaben selbst.
+  const go = () => { G.token++; X.run(X.area === 'm' ? makeRound(g, G.level, Math.random) : null, G.level); };
+  if (direkt) { go(); return; }
+  body('<div class="card"><h2>' + (X.kind === 't' ? 'Die Technik' : X.kind === 'a' ? 'Die Aufgabe' : 'So geht es') + '</h2><div>' + (isKid(p) ? X.k : X.e) + '</div>' + (X.extra ? X.extra() : '') + '</div><button class="primary block" id="g-go">Los geht’s</button>');
+  $('g-go').onclick = go;
+}
+// Merkpalast: eigene Route mit eigener Liste. Keine Stufen; die Länge bestimmt der Spieler selbst.
+function startPalast(r, li, part, nurAbfragen) {
+  if (!prof()) return;
+  G.active = true; G.token++; G.game = 'palast'; G.level = 0;
+  $('p-title').textContent = '🏛️ ' + r.name; $('p-lvl').textContent = li.name; $('play').hidden = false;
+  if (location.hash !== '#play') location.hash = 'play';
+  const R = makePalastRound(r.stations, li.items, part, Math.random); G.round = R;
+  const ask = () => { G.token++; choiceRecall(R.order.map(i => ({ html: '<div class="center muted">Was liegt hier?</div><div class="emo mid">📍</div><div class="word">' + esc(R.stations[i]) + '</div>',
+    opts: options(R.items[i], R.pool, 4, Math.random).map(x => ({ html: esc(x), ok: x === R.items[i] })) })), right => finishPalast(r, li, part, R, right, nurAbfragen)); };
+  if (nurAbfragen) { ask(); return; }
+  memorize(R.stations.map((s, i) => '<div class="center muted">Ort ' + (i + 1) + '</div><div class="word">📍 ' + esc(s) + '</div><div class="emo mid">⬇️</div>' +
+    '<div class="word" style="color:var(--acc)">' + esc(R.items[i]) + '</div><div class="tip">Stell es dir genau dort vor.<br>' + tip(i) + '</div>'), ask);
+}
+function finishPalast(r, li, part, R, right, nurAbfragen) {
+  const p = prof(), n = R.items.length, ok = PASS.palast(n, right), plus = palastStars(n), now = Date.now();
+  r.last = { list: li.id, part, ts: now, right, n };
+  const st = p.stats.palast || (p.stats.palast = { n: 0, ok: 0, best: 0 });
+  st.n++; if (ok) { st.ok++; st.best = Math.max(st.best, n); p.stars += plus; }
+  p.reviews = p.reviews || {}; const key = reviewKey(r, li, part), rev = reviewNext(p.reviews[key] || null, ok, nurAbfragen, now);
+  if (rev) p.reviews[key] = rev;
+  save(); G.token++; beep(ok ? 880 : 300, ok ? 0.25 : 0.3);
+  body('<div class="center"><div class="emo mid">' + (ok ? '🎉' : '🙃') + '</div><div class="big">' + (ok ? 'Geschafft!' : 'Noch nicht ganz') + '</div><div class="muted">' + right + ' von ' + n + ' Orten richtig' + (ok ? ' · +' + plus + ' ⭐' : '') + '</div>' +
+    '<div class="muted small" style="margin-top:6px">' + (rev ? reviewText(rev, now) + '. ' : '') + (ok ? 'Frag dich dann ab, ohne vorher nachzusehen.' : 'Geh die Route noch einmal durch und mach die Bilder verrückter.') + '</div></div>' +
+    '<div class="sol" style="text-align:left">' + R.stations.map((s, i) => esc(s) + ' → <b>' + esc(R.items[i]) + '</b>').join('<br>') + '</div>' +
+    '<button class="primary block" id="r-again">Noch einmal abfragen</button><button class="block" id="r-learn">Noch einmal einprägen</button><button class="block" id="r-done">Fertig</button>');
+  $('r-again').onclick = () => startPalast(r, li, part, true); $('r-learn').onclick = () => startPalast(r, li, part, false); $('r-done').onclick = () => history.back();
+}
+function closeGame() { G.active = false; G.token++; $('play').hidden = true; }
+$('p-close').onclick = () => history.back();
+
+// ---------------------------------------------------------------- Ansichten
+const view = $('view'), VIEWS = {};
+function openModal(html, init) { $('modal-in').innerHTML = html; $('modal').hidden = false; init && init(); }
+let modalLock = false;
+function closeModal() { $('modal').hidden = true; modalLock = false; }
+$('modal').onclick = e => { if (e.target === $('modal') && db.profiles.length && !modalLock) closeModal(); };
+function profileDialog(p) {
+  const neu = !p; let age = p ? p.age : 'k2';
+  const draw = name => openModal('<h3>' + (neu ? 'Neuer Spieler' : 'Spieler ändern') + '</h3><label class="f" style="margin-top:0">Name</label><input type="text" id="f-name" maxlength="16" value="' + esc(name) + '">' +
+    '<label class="f">Alter</label><div class="chips">' + Object.keys(AGES).map(a => '<button class="chip' + (a === age ? ' on' : '') + '" data-age="' + a + '">' + AGES[a].name + '</button>').join('') + '</div>' +
+    '<div class="muted small" style="margin-top:8px">Das Alter bestimmt, wie die Erklärungen klingen, auf welcher Stufe es losgeht und wie viel Zeit bleibt. Die Stufe passt sich danach von selbst an.</div>' +
+    '<div id="f-msg" class="small bad"></div><div class="btns">' + (!neu && db.profiles.length > 1 ? '<button class="ghost bad" id="f-del">Löschen</button>' : '') + (db.profiles.length ? '<button class="ghost" id="f-x">Abbrechen</button>' : '') + '<button class="primary" id="f-ok">Speichern</button></div>', () => {
+    $('modal-in').querySelectorAll('[data-age]').forEach(b => b.onclick = () => { age = b.dataset.age; draw($('f-name').value); });
+    if ($('f-x')) $('f-x').onclick = closeModal;
+    if ($('f-del')) $('f-del').onclick = () => { db.profiles = db.profiles.filter(x => x !== p); db.cur = db.profiles[0].id; save(); closeModal(); render('home'); };
+    $('f-ok').onclick = () => {
+      const n = $('f-name').value.trim(); if (!n) { $('f-msg').textContent = 'Bitte einen Namen eingeben.'; return; }
+      if (neu) { const np = { id: 'p' + Date.now().toString(36), name: n, age, levels: {}, stats: {}, stars: 0 }; db.profiles.push(np); db.cur = np.id; } else { p.name = n; p.age = age; }
+      save(); closeModal(); render('home');
+    };
+  });
+  draw(p ? p.name : '');
+}
+function gameBtn(p, g, done) {
+  const st = p.stats[g], X = GAMES[g];
+  return '<button data-g="' + g + '"' + (done ? ' class="done"' : '') + '><span class="ic">' + X.icon + '</span>' + X.name + (done ? ' ✓' : '') + '<span class="lv">' + (done === undefined ? '' : AREAS[X.area].name + ' · ') + 'Stufe ' + lvl(p, g) + (st && done === undefined ? ' · ' + st.ok + ' von ' + st.n + ' geschafft' : '') + '</span></button>';
+}
+function bindGames() { view.querySelectorAll('[data-g]').forEach(b => b.onclick = () => startGame(b.dataset.g)); }
+function testLine() {
+  if (!window.Z_TEST) return '';
+  const T = Z_TEST, f = T.mz.fail + T.dz.fail + T.zt.fail;
+  return '<div class="card small ' + (f ? 'bad' : 'good') + '" id="selftest">Selbsttest: Merken ' + T.mz.ok + ' OK, Denken ' + T.dz.ok + ' OK, Zirkus ' + T.zt.ok + ' OK, ' + f + ' Fehler</div>';
+}
+VIEWS.home = () => {
+  const p = prof();
+  if (!p) { view.innerHTML = '<div class="card center"><div class="emo mid">🎪</div><div class="big">Willkommen im Zirkus</div><div class="muted">Merken und Denken für Kinder und Erwachsene. Leg zuerst einen Spieler an.</div><button class="primary block" id="h-new">Spieler anlegen</button></div>'; $('h-new').onclick = () => profileDialog(null); return; }
+  const now = Date.now(), dl = dailyOf(p, now), due = dueReviews(p, now);
+  let h = '';
+  if (!saveOk) h += '<div class="card small bad">Der Spielstand ließ sich nicht speichern.</div>';
+  h += testLine();
+  h += '<div class="card"><div class="chips">' + db.profiles.map(x => '<button class="chip' + (x === p ? ' on' : '') + '" data-p="' + x.id + '">' + esc(x.name) + '</button>').join('') + '<button class="chip" id="h-add">+</button></div>' +
+    '<div class="row" style="margin-top:10px"><div class="grow"><div class="big">' + p.stars + ' ⭐</div><div class="muted small">' + AGES[p.age].name + '</div></div><button id="h-edit" class="ghost small">ändern</button></div></div>';
+  h += '<div class="card" id="daily"><h2>Heute im Zirkus · ' + dl.done.length + ' von ' + dl.games.length + '</h2><div class="games">' + dl.games.map(g => gameBtn(p, g, dl.done.indexOf(g) >= 0)).join('') + '</div>' +
+    '<div class="muted small" style="margin-top:8px">' + (dl.bonus ? 'Alles gespielt, der Bonus von ' + DAILY.bonus + ' ⭐ ist gutgeschrieben. Morgen gibt es neue.' : 'Spiel alle drei, egal ob geschafft: +' + DAILY.bonus + ' ⭐ Bonus.') + '</div></div>';
+  if (due.length) h += '<div class="card" id="due"><h2>Merkpalast: heute wiederholen</h2><div class="lst">' + due.map((x, i) => '<button data-due="' + i + '"><b>' + esc(x.li.name) + ' an ' + esc(x.r.name) + '</b><span class="sub">' + (palastParts(x.li.items.length, x.r.stations.length).length > 1 ? 'Teil ' + (x.part + 1) + ' · ' : '') + 'Wdh. ' + (x.rev.step + 1) + ' von ' + REVIEW_DAYS.length + '</span></button>').join('') + '</div></div>';
+  h += '<div class="areas">' + ['m', 'd'].map(a => { const list = a === 'm' ? ORDER_M : ORDER_D, sum = list.reduce((s, g) => s + ((p.stats[g] || {}).ok || 0), 0);
+    return '<button data-area="' + a + '"><span class="ic">' + AREAS[a].icon + '</span><b>' + AREAS[a].name + '</b><span class="lv">' + (a === 'm' ? '7 Spiele + Merkpalast' : '7 Rätsel') + (sum ? ' · ' + sum + ' geschafft' : '') + '</span></button>'; }).join('') + '</div>';
+  h += '<button class="block" id="h-info">Wie das Ganze funktioniert</button>';
+  view.innerHTML = h;
+  view.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { db.cur = b.dataset.p; save(); render('home'); });
+  view.querySelectorAll('[data-area]').forEach(b => b.onclick = () => { location.hash = AREAS[b.dataset.area].hash; });
+  view.querySelectorAll('[data-due]').forEach(b => b.onclick = () => { const x = due[+b.dataset.due]; startPalast(x.r, x.li, x.part, true); });
+  bindGames();
+  $('h-add').onclick = () => profileDialog(null); $('h-edit').onclick = () => profileDialog(p); $('h-info').onclick = () => { location.hash = 'info'; };
+};
+VIEWS.merken = () => {
+  const p = prof(); if (!p) { VIEWS.home(); return; }
+  const cards = kind => '<div class="games">' + ORDER_M.filter(g => GAMES[g].kind === kind).map(g => gameBtn(p, g)).join('') + '</div>';
+  let h = '<div class="card"><h2>Merktechniken: verrückte Bilder im Kopf</h2>' + cards('t') + '</div><div class="card"><h2>Schräge Merkaufgaben</h2>' + cards('a') + '</div>';
+  h += '<div class="card"><h2>Dein Merkpalast</h2><button class="palbtn" id="h-pal"><span class="ic">🏛️</span><span>Eigene Route bauen und echte Listen lernen<span class="sub" style="display:block">' +
+    ((p.palaces || []).length || (p.lists || []).length ? (p.palaces || []).length + ' Routen · ' + (p.lists || []).length + ' Listen' : 'Deine Wohnung, dein Schulweg, deine Einkaufsliste') + '</span></span></button></div>';
+  view.innerHTML = h; bindGames(); $('h-pal').onclick = () => { location.hash = 'palast'; };
+};
+VIEWS.denken = () => {
+  const p = prof(); if (!p) { VIEWS.home(); return; }
+  view.innerHTML = '<div class="card"><h2>Rätsel: immer neu, immer genau eine Lösung</h2><div class="games">' + ORDER_D.map(g => gameBtn(p, g)).join('') + '</div></div>';
+  bindGames();
+};
+VIEWS.info = () => {
+  view.innerHTML = '<div class="card"><h2>Zwei Bereiche</h2><div class="small"><b>Merken:</b> vier Merktechniken der Gedächtnissportler, drei schräge Merkaufgaben und dein eigener Merkpalast. <b>Denken:</b> sieben Rätselarten, die das Handy jedes Mal neu erzeugt. Ein Spieler hat in beiden Bereichen dieselben Sterne.</div></div>' +
+    '<div class="card"><h2>Merken: was ein gutes Merkbild ausmacht</h2><div class="small">Gedächtnissportler haben kein besseres Gehirn. Sie verwandeln alles in Bilder, die so verrückt sind, dass man sie nicht mehr vergisst, und legen sie an festen Orten ab.</div><ul class="small"><li>übertrieben groß oder winzig klein</li><li>in Bewegung: es fällt, platzt, tanzt</li><li>mit Geräusch, Geruch oder Gefühl</li><li>albern, eklig oder unmöglich</li><li>du selbst kommst darin vor</li></ul></div>' +
+    '<div class="card"><h2>Dein Merkpalast</h2><div class="small">Mit einer eigenen Route (Wohnung, Schulweg, Arbeitsweg) lernst du echte Inhalte: Einkauf, Referat, Vokabeln, die Punkte einer Rede. Route und Liste tippst du einmal ein; abgefragt wird per Auswahl. Nach dem Einprägen erinnert dich die Startseite an Wiederholungen nach 1, 3, 7 und 21 Tagen; so wandert die Liste ins Langzeitgedächtnis.</div></div>' +
+    '<div class="card"><h2>Denken: die Rätsel</h2><ul class="small">' + ORDER_D.map(g => '<li><b>' + GAMES[g].name + ':</b> ' + GAMES[g].kurz + '</li>').join('') + '</ul><div class="small">Kein Rätsel ist vorgefertigt. Das Handy rechnet vor dem Stellen nach, dass es genau eine Lösung gibt. Raten ist nie nötig.</div></div>' +
+    '<div class="card"><h2>Stufen, Sterne, Tagesaufgabe</h2><div class="small">Jedes Spiel hat zehn Stufen. Klappt eine Runde, geht es eine Stufe höher, sonst eine zurück. Für jede geschaffte Runde gibt es Sterne in Höhe der Stufe. Das Alter legt nur den Einstieg fest. Jeden Tag schlägt der Zirkus drei Spiele aus beiden Bereichen vor; wer alle drei spielt, bekommt ' + DAILY.bonus + ' Sterne extra.</div></div>' +
+    '<div class="card"><h2>Ehrlich eingeordnet</h2><div class="small">Die Merktechniken funktionieren nachweislich, wenn man sie anwendet. Die Merkaufgaben und Rätsel machen vor allem in genau diesen Aufgaben besser und üben, geduldig Schritt für Schritt zu schließen. Ein allgemein „stärkeres Gedächtnis“ oder „mehr Intelligenz“ ist nicht belegt.</div></div>' +
+    '<div class="muted small">Zirkus v1.0 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
+};
+const TITLES = { info: 'So funktioniert es', palast: 'Dein Merkpalast', merken: '🧠 Merken', denken: '🧩 Denken' };
+function render(name) {
+  if (!VIEWS[name]) name = 'home';
+  $('title').textContent = TITLES[name] || 'Zirkus'; $('back').style.visibility = name === 'home' ? 'hidden' : 'visible';
+  VIEWS[name](); window.scrollTo(0, 0);
+}
+function route() {
+  const h = (location.hash || '#home').slice(1);
+  closeModal();
+  if (G.active && h !== 'play') closeGame();
+  if (h === 'play') { if (!G.active) { history.replaceState(null, '', '#home'); render('home'); } return; }
+  render(h);
+}
+$('back').onclick = () => history.back();
+window.addEventListener('hashchange', route);
+const PV = { route: null, list: null, part: 0 };
+function palastDialog(kind, o) {
+  const p = prof(), neu = !o, R = kind === 'r', arr = R ? p.palaces : p.lists;
+  modalLock = true;
+  openModal('<h3>' + (R ? (neu ? 'Neue Route' : 'Route ändern') : (neu ? 'Neue Liste' : 'Liste ändern')) + '</h3>' +
+    '<label class="f" style="margin-top:0">Name</label><input type="text" id="f-name" maxlength="24" placeholder="' + (R ? 'z. B. Meine Wohnung' : 'z. B. Einkauf, Referat, Planeten') + '" value="' + esc(o ? o.name : '') + '">' +
+    '<label class="f">' + (R ? 'Orte in der Reihenfolge, in der du sie abgehst (einer je Zeile)' : 'Was du dir merken willst, in der richtigen Reihenfolge (eins je Zeile)') + '</label>' +
+    '<textarea id="f-lines" rows="8">' + esc(o ? (R ? o.stations : o.items).join('\n') : '') + '</textarea>' +
+    '<div class="muted small" style="margin-top:6px">' + (R ? 'Nimm Orte, die du blind kennst, und geh immer denselben Weg. ' : 'Kurze Stichworte reichen, auch „dog = Hund“ geht. ') + PAL.min + ' bis ' + PAL.max + ' Zeilen.</div>' +
+    (R && neu ? '<button class="block" id="f-tpl">Vorlage „Wohnung“ einsetzen</button>' : '') +
+    '<div id="f-msg" class="small bad"></div><div class="btns">' + (neu ? '' : '<button class="ghost bad" id="f-del">Löschen</button>') + '<button class="ghost" id="f-x">Abbrechen</button><button class="primary" id="f-ok">Speichern</button></div>', () => {
+    $('f-x').onclick = closeModal;
+    if ($('f-tpl')) $('f-tpl').onclick = () => { $('f-lines').value = VORLAGE.join('\n'); $('f-msg').textContent = ''; if (!$('f-name').value.trim()) $('f-name').value = 'Meine Wohnung'; };
+    if ($('f-del')) $('f-del').onclick = () => { arr.splice(arr.indexOf(o), 1); save(); closeModal(); render('palast'); };
+    $('f-ok').onclick = () => {
+      const n = $('f-name').value.trim(), lines = parseLines($('f-lines').value);
+      if (!n) { $('f-msg').textContent = 'Bitte einen Namen eingeben.'; return; }
+      if (lines.length < PAL.min) { $('f-msg').textContent = 'Bitte mindestens ' + PAL.min + ' verschiedene Zeilen eingeben.'; return; }
+      if (neu) { o = { id: (R ? 'r' : 'l') + Date.now().toString(36), name: n }; arr.push(o); PV[R ? 'route' : 'list'] = o.id; PV.part = 0; }
+      o.name = n; if (R) o.stations = lines; else o.items = lines;
+      save(); closeModal(); render('palast');
+    };
+  });
+}
+VIEWS.palast = () => {
+  const p = prof(); if (!p) { VIEWS.home(); return; }
+  p.palaces = p.palaces || []; p.lists = p.lists || [];
+  const r = p.palaces.find(x => x.id === PV.route) || p.palaces[0] || null, li = p.lists.find(x => x.id === PV.list) || p.lists[0] || null;
+  PV.route = r && r.id; PV.list = li && li.id;
+  const parts = r && li ? palastParts(li.items.length, r.stations.length) : []; PV.part = clamp(PV.part, 0, Math.max(0, parts.length - 1));
+  let h = '<div class="card"><h2>Die Technik</h2><div class="small">' + (isKid(p)
+    ? 'Bau dir deine eigene Merk-Straße: dein Zimmer, deine Wohnung oder dein Schulweg. An jeden Ort legst du in Gedanken ein Ding von deiner Liste, so verrückt wie möglich. Später läufst du den Weg im Kopf ab und findest alles wieder.'
+    : 'Die Loci-Methode mit deinen eigenen Orten: eine feste Route durch Wohnung oder Arbeitsweg, an jedem Ort ein übertriebenes Bild für einen Punkt deiner Liste. Dieselbe Route lässt sich immer wieder mit neuen Listen belegen. Am besten am nächsten Tag ohne Nachsehen abfragen.') + '</div></div>';
+  h += '<div class="card"><h2>Üben</h2>';
+  if (!r || !li) h += '<div class="muted small">Leg unten ' + (!r ? 'eine Route' : '') + (!r && !li ? ' und ' : '') + (!li ? 'eine Liste' : '') + ' an, dann geht es los.</div>';
+  else {
+    const pt = parts[PV.part], last = r.last && r.last.list === li.id && r.last.part === PV.part ? r.last : null;
+    h += '<label class="f" style="margin-top:0">Route</label><div class="chips">' + p.palaces.map(x => '<button class="chip' + (x === r ? ' on' : '') + '" data-sr="' + x.id + '">' + esc(x.name) + '</button>').join('') + '</div>' +
+      '<label class="f">Liste</label><div class="chips">' + p.lists.map(x => '<button class="chip' + (x === li ? ' on' : '') + '" data-sl="' + x.id + '">' + esc(x.name) + '</button>').join('') + '</div>' +
+      (parts.length > 1 ? '<label class="f">Die Liste ist länger als die Route. Welcher Teil?</label><div class="chips">' + parts.map((x, i) => '<button class="chip' + (i === PV.part ? ' on' : '') + '" data-sp="' + i + '">' + (x[0] + 1) + '–' + x[1] + '</button>').join('') + '</div>' : '') +
+      '<div class="muted small" style="margin-top:10px">' + (pt[1] - pt[0]) + ' Dinge an ' + (pt[1] - pt[0]) + ' Orten' + (last ? ' · zuletzt ' + agoText(last.ts, Date.now()) + ': ' + last.right + ' von ' + last.n : '') + '</div>' +
+      (p.reviews && p.reviews[reviewKey(r, li, PV.part)] ? '<div class="small" style="color:var(--acc);margin-top:4px">' + reviewText(p.reviews[reviewKey(r, li, PV.part)], Date.now()) + '</div>' : '') +
+      '<button class="primary block" id="pl-go">Einprägen und abfragen</button>' + (last ? '<button class="block" id="pl-ask">Nur abfragen, ohne nachzusehen</button>' : '');
+  }
+  h += '</div>';
+  const rows = (arr, attr, unit, key) => '<div class="lst">' + arr.map(x => '<button ' + attr + '="' + x.id + '"><b>' + esc(x.name) + '</b><span class="sub">' + x[key].length + ' ' + unit + ' · ändern</span></button>').join('') + '</div>';
+  h += '<div class="card"><h2>Deine Routen</h2>' + (p.palaces.length ? rows(p.palaces, 'data-er', 'Orte', 'stations') : '<div class="muted small">Noch keine Route. Eine Route ist ein Weg mit festen Orten, den du auswendig kennst.</div>') + '<button class="block" id="pl-nr">+ Neue Route</button></div>';
+  h += '<div class="card"><h2>Deine Listen</h2>' + (p.lists.length ? rows(p.lists, 'data-el', 'Dinge', 'items') : '<div class="muted small">Noch keine Liste. Eine Liste ist das, was du dir merken willst.</div>') + '<button class="block" id="pl-nl">+ Neue Liste</button></div>';
+  view.innerHTML = h;
+  const on = (sel, fn) => view.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b.dataset));
+  on('[data-sr]', d => { PV.route = d.sr; PV.part = 0; VIEWS.palast(); }); on('[data-sl]', d => { PV.list = d.sl; PV.part = 0; VIEWS.palast(); }); on('[data-sp]', d => { PV.part = +d.sp; VIEWS.palast(); });
+  on('[data-er]', d => palastDialog('r', p.palaces.find(x => x.id === d.er))); on('[data-el]', d => palastDialog('l', p.lists.find(x => x.id === d.el)));
+  $('pl-nr').onclick = () => palastDialog('r', null); $('pl-nl').onclick = () => palastDialog('l', null);
+  if ($('pl-go')) $('pl-go').onclick = () => startPalast(r, li, PV.part, false);
+  if ($('pl-ask')) $('pl-ask').onclick = () => startPalast(r, li, PV.part, true);
+};
+
+// ---------------------------------------------------------------- Selbsttests
+function mzTests() {
+  let ok = 0, fail = 0;
+  const t = (name, cond, info) => { if (cond) { ok++; console.log('OK   ' + name); } else { fail++; console.error('FAIL ' + name + (info !== undefined ? ' -> ' + info : '')); } };
+  let sd = 11; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+  const uniq = a => new Set(a).size === a.length;
+  t('Inhalte ohne Doppelte', uniq(OBJ.map(x => x[1])) && uniq(OBJ.map(x => x[0])) && uniq(NAMEN.map(x => x[0])) && uniq(FACES.map(x => x[0])) && ZIFF.length === 10 && ROUTE.length === 10);
+  t('shuffle behält alle Elemente', shuffle([1, 2, 3, 4, 5], rnd).sort().join() === '1,2,3,4,5' && sample(OBJ, 7, rnd).length === 7);
+  t('levelStep: hoch, runter, Grenzen 1 und 10', levelStep(3, true) === 4 && levelStep(3, false) === 2 && levelStep(1, false) === 1 && levelStep(10, true) === 10);
+  t('Umfang wächst mit der Stufe', [1, 5, 10].map(N.kette).join() === '4,8,13' && [3, 10].map(N.zahlen).join() === '4,11' && [1, 8, 10].map(N.route).join() === '3,10,10' && [1, 10].map(N.namen).join() === '3,9' && [1, 10].map(N.weg).join() === '3,12');
+  t('Umfang passt in die Vorräte', N.kette(10) + 2 <= OBJ.length && N.route(10) + 3 <= OBJ.length && N.namen(10) + 5 <= NAMEN.length && N.namen(10) <= FACES.length && N.anders(10) + 1 <= OBJ.length && N.weg(10) <= 25 && N.weg(3) <= 9 && N.weg(7) <= 16);
+  for (let l = 1; l <= 10; l++) {
+    const k = makeRound('kette', l, rnd), z = makeRound('zahlen', l, rnd), r = makeRound('route', l, rnd), n = makeRound('namen', l, rnd), u = makeRound('rueck', l, rnd), a = makeRound('anders', l, rnd), w = makeRound('weg', l, rnd);
+    const good = k.items.length === N.kette(l) && uniq(k.items.concat(k.extra)) && k.extra.length === (l >= 5 ? 2 : 0) &&
+      (l < 3 ? z.quiz.slice().sort().join('') === '0123456789' : /^\d+$/.test(z.num) && z.num.length === N.zahlen(l)) &&
+      r.items.length === r.stations.length && uniq(r.items.concat(r.extra)) && r.order.slice().sort((x, y) => x - y).every((v, i) => v === i) &&
+      n.people.length === N.namen(l) && uniq(n.people.map(p => p.name).concat(n.extra)) && uniq(n.people.map(p => p.face)) &&
+      u.items.length === N.rueck(l) && uniq(u.items) &&
+      a.grids.length === 3 && a.grids.every(g => g.cells.length === N.anders(l) && g.pos >= 0 && g.pos < g.cells.length && g.cells.indexOf(g.neu) < 0) &&
+      w.path.length === N.weg(l) && uniq(w.path) && w.path.every(c => c >= 0 && c < w.grid * w.grid);
+    if (!good) { t('Runden auf Stufe ' + l + ' sind stimmig', false); }
+  }
+  t('Runden auf allen zehn Stufen sind stimmig', fail === 0);
+  t('Körper-Route: ab Stufe 5 gemischte Abfrage', makeRound('route', 2, rnd).order.join() === '0,1,2,3' && makeRound('route', 8, rnd).order.length === 10);
+  const op = options('Fuchs', NAMEN.map(x => x[0]), 4, rnd);
+  t('options: vier verschiedene, die richtige dabei', op.length === 4 && uniq(op) && op.indexOf('Fuchs') >= 0);
+  t('Bestehen: Kette verzeiht wenige Fehler', PASS.kette(4, 1) && !PASS.kette(4, 2) && PASS.kette(13, 2) && !PASS.kette(13, 3));
+  t('Bestehen: Zahl nur exakt, Quiz 9 von 10', PASS.zahlen('4711', '4711') && !PASS.zahlen('4711', '4117') && PASS.quiz(10, 9) && !PASS.quiz(10, 8));
+  t('Bestehen: Route und Namen', PASS.route(4, 4) && !PASS.route(4, 3) && PASS.route(8, 7) && !PASS.route(8, 6) && PASS.namen(9, 8));
+  t('Bestehen: Rückwärts und Weg fehlerfrei, Anders 2 von 3', PASS.rueck(5, 0) && !PASS.rueck(5, 1) && PASS.weg(5, 0) && PASS.anders(3, 2) && !PASS.anders(3, 1));
+  t('Spalten der Kachelfelder', cols(4) === 2 && cols(6) === 3 && cols(9) === 3 && cols(12) === 4 && cols(16) === 4);
+  t('Alter bestimmt die Einstiegsstufe', lvl({ age: 'k1', levels: {} }, 'kette') === 1 && lvl({ age: 'e', levels: {} }, 'kette') === 3 && lvl({ age: 'e', levels: { kette: 7 } }, 'kette') === 7);
+  t('Jedes Spiel hat Texte für Kinder und Erwachsene', ORDER_M.every(g => GAMES[g].k && GAMES[g].e && GAMES[g].kurz && typeof GAMES[g].run === 'function') && ORDER_M.length === 7);
+  t('Merkpalast: Zeilen aufräumen', parseLines(' Flur \n\nKüche\nflur\n  Bad   groß \r\nBett').join('|') === 'Flur|Küche|Bad groß|Bett' && parseLines(Array.from({ length: 50 }, (x, i) => 'Ort ' + i).join('\n')).length === PAL.max && parseLines('x'.repeat(90))[0].length === PAL.len && parseLines('').length === 0);
+  t('Merkpalast: Teile bei langer Liste', JSON.stringify(palastParts(10, 10)) === '[[0,10]]' && JSON.stringify(palastParts(23, 10)) === '[[0,10],[10,20],[20,23]]' && JSON.stringify(palastParts(4, 10)) === '[[0,4]]' && palastParts(5, 0).length === 0);
+  const pst = VORLAGE.slice(), pit = Array.from({ length: 23 }, (x, i) => 'Ding ' + i);
+  let pOk = uniq(VORLAGE) && VORLAGE.length >= PAL.min;
+  for (let k = 0; k < 3; k++) { const R = makePalastRound(pst, pit, k, rnd), n = k < 2 ? 10 : 3;
+    pOk = pOk && R.items.length === n && R.stations.length === n && R.items[0] === 'Ding ' + k * 10 && R.pool === pit && R.order.slice().sort((x, y) => x - y).every((v, i) => v === i) && R.order.length === n;
+    R.items.forEach(it => { const o = options(it, R.pool, 4, rnd); pOk = pOk && o.length === 4 && uniq(o) && o.filter(x => x === it).length === 1; }); }
+  const kurz = makePalastRound(pst, ['a', 'b', 'c'], 0, rnd);
+  t('Merkpalast: Runden stimmig, genau eine richtige Antwort', pOk && kurz.order.join() === '0,1,2' && options('a', kurz.pool, 4, rnd).length === 3);
+  t('Merkpalast: Bestehen, Sterne, Zeitangabe', PASS.palast(4, 4) && !PASS.palast(4, 3) && PASS.palast(10, 9) && palastStars(10) === 5 && palastStars(3) === 2 &&
+    agoText(new Date(2026, 10, 16, 23, 0).getTime(), new Date(2026, 10, 16, 23, 30).getTime()) === 'heute' && agoText(new Date(2026, 10, 15, 23, 50).getTime(), new Date(2026, 10, 16, 0, 10).getTime()) === 'gestern' && agoText(new Date(2026, 10, 10).getTime(), new Date(2026, 10, 16).getTime()) === 'vor 6 Tagen');
+  console.log('Selbsttest: ' + ok + ' OK, ' + fail + ' Fehler');
+  return { ok, fail };
+}
+function dzTests() {
+  let ok = 0, fail = 0;
+  const t = (name, cond, info) => { if (cond) { ok++; console.log('OK   ' + name); } else { fail++; console.error('FAIL ' + name + (info !== undefined ? ' -> ' + info : '')); } };
+  let sd = 5; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+  const uniq = a => new Set(a).size === a.length, all10 = f => { const bad = []; for (let l = 1; l <= 10; l++) for (let k = 0; k < 12; k++) { const r = f(l); if (r !== true) bad.push('Stufe ' + l + ': ' + r); } return bad; };
+  t('levelStep', levelStep(3, true) === 4 && levelStep(1, false) === 1 && levelStep(10, true) === 10);
+
+  let bad = all10(l => { const R = makeReihe(l, rnd); return R.opts.length === 4 && uniq(R.opts) && R.opts.indexOf(R.answer) >= 0 && R.terms.length >= 5 && R.terms.every(Number.isInteger) && Number.isInteger(R.answer) || JSON.stringify(R); });
+  t('Zahlenreihen: vier verschiedene Antworten, die richtige dabei', !bad.length, bad[0]);
+  const r1 = makeReihe(1, rnd), d1 = r1.terms[1] - r1.terms[0]; t('Zahlenreihe Stufe 1: feste Schritte', r1.terms.every((v, i) => !i || v - r1.terms[i - 1] === d1) && r1.answer === r1.terms[4] + d1);
+  const r4 = makeReihe(4, rnd), q4 = r4.terms[1] / r4.terms[0]; t('Zahlenreihe Stufe 4: fester Faktor', r4.terms.every((v, i) => !i || v / r4.terms[i - 1] === q4) && r4.answer === r4.terms[4] * q4);
+  const r6 = makeReihe(6, rnd), df = r6.terms.map((v, i) => i ? v - r6.terms[i - 1] : 0).slice(1); t('Zahlenreihe Stufe 6: Abstand wächst um 1', df.every((v, i) => !i || v === df[i - 1] + 1) && r6.answer === r6.terms[4] + df[3] + 1);
+
+  bad = all10(l => { const M = makeMuster(l, rnd), fits = M.opts.filter(o => musterFits(M, o)); const same = (x, y) => x.s === y.s && x.c === y.c && x.n === y.n;
+    return M.opts.length === (l >= 5 ? 6 : 4) && fits.length === 1 && fits[0] === M.right && M.opts.every((o, i) => M.opts.every((p, j) => i === j || !same(o, p))) || 'passend: ' + fits.length; });
+  t('Muster: genau eine Auswahl passt, und zwar die richtige', !bad.length, bad[0]);
+
+  bad = all10(l => { const R = makePlatz(l, rnd), s = solutions(R.n, R.clues), types = platzTypes(l);
+    return R.n === PLATZ_N[l] && s.length === 1 && s[0].join() === R.sol.join() && R.clues.every(c => types.indexOf(c.t) >= 0) && R.clues.filter(c => c.t === 'pos').length <= platzMaxPos(l) && uniq(R.animals) || 'Lösungen: ' + s.length; });
+  t('Wer steht wo?: genau eine Lösung, nur erlaubte Hinweisarten', !bad.length, bad[0]);
+  bad = all10(l => { const R = makePlatz(l, rnd); for (let i = 0; i < R.clues.length; i++) if (solutions(R.n, R.clues.slice(0, i).concat(R.clues.slice(i + 1))).length === 1) return 'überflüssiger Hinweis'; return true; });
+  t('Wer steht wo?: kein Hinweis ist überflüssig', !bad.length, bad[0]);
+  const an = TIERE.slice(0, 4);
+  t('Hinweistexte', clueText({ t: 'pos', a: 0, k: 0 }, an, 4) === 'Der Hund steht ganz links.' && clueText({ t: 'nichtpos', a: 1, k: 2 }, an, 4) === 'Die Katze steht nicht auf Platz 3.' &&
+    clueText({ t: 'ld', a: 2, b: 0 }, an, 4) === 'Die Maus steht direkt links von dem Hund.' && clueText({ t: 'zwischen', a: 3, b: 0, c: 1 }, an, 4) === 'Der Frosch steht irgendwo zwischen dem Hund und der Katze.');
+  t('clueOk', clueOk({ t: 'ld', a: 0, b: 1 }, [0, 1, 2]) && !clueOk({ t: 'ld', a: 1, b: 0 }, [0, 1, 2]) && clueOk({ t: 'zwischen', a: 1, b: 2, c: 0 }, [0, 1, 2]) && clueOk({ t: 'nichtneben', a: 0, b: 2 }, [0, 1, 2]) && perms(4).length === 24);
+
+  bad = all10(l => { const R = makeVergleich(l, rnd); let exp;
+    if (/^Wie viele/.test(R.frage)) { const who = R.frage.match(/als (\S+)\?/)[1]; exp = String(R.order.indexOf(who)); }
+    else if (R.frage.indexOf(R.dim[2]) >= 0) exp = R.order[0]; else if (R.frage.indexOf(R.dim[3]) >= 0) exp = R.order[R.order.length - 1];
+    else { const m = R.frage.match(/: (\S+) oder (\S+)\?/); exp = R.order.indexOf(m[1]) < R.order.indexOf(m[2]) ? m[1] : m[2]; }
+    return R.stmts.length === VGL_N[l] - 1 && R.answer === exp && R.opts.indexOf(R.answer) >= 0 && uniq(R.opts) || R.frage + ' -> ' + R.answer + ' statt ' + exp; });
+  t('Vergleichen: Antwort stimmt mit der Reihenfolge überein', !bad.length, bad[0]);
+
+  t('Code-Rückmeldung', JSON.stringify(feedback([0, 1, 2, 3], [0, 1, 2, 3])) === '{"exact":4,"color":0}' && JSON.stringify(feedback([0, 1, 2, 3], [1, 0, 3, 2])) === '{"exact":0,"color":4}' &&
+    JSON.stringify(feedback([0, 0, 1, 2], [0, 1, 0, 0])) === '{"exact":1,"color":2}' && JSON.stringify(feedback([0, 1, 2], [3, 3, 3])) === '{"exact":0,"color":0}');
+  bad = all10(l => { const R = makeCode(l, rnd); return R.code.length === CODE_P[l][0] && R.code.every(c => c >= 0 && c < CODE_P[l][1]) && (l >= 4 || uniq(R.code)) && R.colors <= FARBEN.length || R.code.join(); });
+  t('Code: Farben im erlaubten Bereich, bis Stufe 3 ohne Doppelte', !bad.length, bad[0]);
+
+  const sdOk = (g, d) => { for (let i = 0; i < g.length; i++) { const v = g[i]; g[i] = 0; const can = sdCan(g, d, i, v); g[i] = v; if (!can) return false; } return true; };
+  bad = []; for (let l = 1; l <= 10; l++) for (let k = 0; k < 3; k++) { const R = makeSudoku(l, rnd), giv = R.puz.filter(Boolean).length;
+    if (!(R.sol.indexOf(0) < 0 && sdOk(R.sol.slice(), R.d) && sdCount(R.puz.slice(), R.d, 2) === 1 && R.puz.every((v, i) => !v || v === R.sol[i]) && giv >= SD_GIVEN[l] && giv < R.sol.length)) bad.push('Stufe ' + l + ', vorgegeben ' + giv); }
+  t('Mini-Sudoku: gültige Lösung, genau eine, auf allen Stufen', !bad.length, bad[0]);
+  t('Mini-Sudoku: Größe nach Stufe', sdDims(5).n === 4 && sdDims(6).n === 6 && sdDims(6).bw === 3);
+
+  t('Schlussfolgern: jede Form ist richtig als zwingend oder nicht eingestuft', FORMEN.every(f => formValid(f) === f.valid), FORMEN.map((f, i) => formValid(f) === f.valid ? '' : i).join(''));
+  t('Schlussfolgern: auf jeder Stufe gibt es zwingende und nicht zwingende Formen', range(10).every(i => { const fs = FORMEN.filter(f => f.min <= i + 1); return fs.some(f => f.valid) && fs.some(f => !f.valid); }));
+  const S = makeSchluss(10, rnd); t('Schlussfolgern: Sätze ohne Platzhalter', S.premises.length === 2 && !/\b[ABCx]\b/.test(S.premises.join(' ') + S.concl + S.why), S.why);
+  t('Satzbau', stmtText(['alle', 'A', 'B'], { A: QUATSCH[0], B: QUATSCH[1], x: 'Fips' }) === 'Alle Blubbs sind Zapps.' && stmtText(['kein', 'A', 'B'], { A: QUATSCH[0], B: QUATSCH[1], x: 'Fips' }) === 'Kein Blubb ist ein Zapp.' && stmtText(['istnicht', 'x', 'B'], { A: QUATSCH[0], B: QUATSCH[1], x: 'Fips' }) === 'Fips ist kein Zapp.');
+  t('Jedes Spiel hat Texte für Kinder und Erwachsene', ORDER_D.every(g => GAMES[g].k && GAMES[g].e && GAMES[g].kurz && typeof GAMES[g].run === 'function') && ORDER_D.length === 7);
+  t('Alter bestimmt die Einstiegsstufe', lvl({ age: 'k1', levels: {} }, 'reihe') === 1 && lvl({ age: 'e', levels: {} }, 'reihe') === 4 && lvl({ age: 'e', levels: { reihe: 9 } }, 'reihe') === 9);
+  console.log('Selbsttest: ' + ok + ' OK, ' + fail + ' Fehler');
+  return { ok, fail };
+}
+// Prüft, was erst durch das Zusammenlegen entstanden ist.
+function ztTests() {
+  let ok = 0, fail = 0;
+  const t = (name, cond, info) => { if (cond) { ok++; console.log('OK   ' + name); } else { fail++; console.error('FAIL ' + name + (info !== undefined ? ' -> ' + info : '')); } };
+  const uniq = a => new Set(a).size === a.length;
+  t('Spiele: 14 verschiedene, jedes in genau einem Bereich', ORDER.length === 14 && uniq(ORDER) && Object.keys(GAMES).length === 14 && ORDER.every(g => GAMES[g] && (GAMES[g].area === 'm') === (ORDER_M.indexOf(g) >= 0)) && ORDER_D.every(g => GAMES[g].area === 'd'));
+  t('Spiele: Symbole und Namen eindeutig', uniq(ORDER.map(g => GAMES[g].icon)) && uniq(ORDER.map(g => GAMES[g].name)));
+  t('Merk-Spiele haben Art und Runde, Rätsel nicht', ORDER_M.every(g => GAMES[g].kind && makeRound(g, 1, Math.random)) && ORDER_D.every(g => !GAMES[g].kind && makeRound(g, 1, Math.random) === null));
+  t('Einstiegsstufe je Bereich', ['k1', 'k2', 'e'].every(a => lvl({ age: a, levels: {} }, 'kette') === AGES[a].start.m && lvl({ age: a, levels: {} }, 'sudoku') === AGES[a].start.d) && AGES.e.start.m === 3 && AGES.e.start.d === 4);
+  const T0 = new Date(2026, 10, 29, 20, 0).getTime(), D = n => addDays(T0, n);
+  let r = reviewNext(null, true, false, T0); const seq = [r.due];
+  t('Wiederholung: Einprägen plant morgen, misslungenes erstes Einprägen nichts', r.step === 0 && r.due === D(1) && reviewNext(null, false, false, T0) === null);
+  r = reviewNext(r, true, true, D(1) + 3600e3); seq.push(r.due); r = reviewNext(r, true, true, D(4) + 3600e3); seq.push(r.due); r = reviewNext(r, true, true, D(11) + 3600e3); seq.push(r.due);
+  t('Wiederholung: Abstände 1, 3, 7, 21 Tage', seq.join() === [D(1), D(4), D(11), D(32)].join(), seq.map(x => new Date(x).toDateString()).join(' | '));
+  r = reviewNext(r, true, true, D(32) + 3600e3);
+  t('Wiederholung: nach der vierten fertig', r.step === 4 && r.due === null && reviewNext(r, true, true, D(40)) === r);
+  const mid = { step: 2, due: D(11) };
+  t('Wiederholung: zu früh zählt nicht, Fehler setzt auf morgen zurück', reviewNext(mid, true, true, D(5)) === mid && reviewNext(mid, false, true, D(11)).due === D(12) && reviewNext(mid, false, true, D(11)).step === 0 && reviewNext(mid, true, false, D(11)).step === 0);
+  t('Wiederholung: Texte', reviewText({ step: 0, due: D(0) }, T0) === 'Wiederholung 1 von 4 ist heute fällig' && reviewText({ step: 1, due: D(3) }, T0) === 'Wiederholung 2 von 4 in 3 Tagen' && /Sitzt/.test(reviewText({ step: 4, due: null }, T0)));
+  const pr = { palaces: [{ id: 'r1', name: 'W', stations: ['a', 'b', 'c'] }], lists: [{ id: 'l1', name: 'L', items: ['1', '2', '3', '4'] }], reviews: { 'r1|l1|0': { step: 0, due: D(1) }, 'r1|l1|1': { step: 1, due: D(0) }, 'r1|l1|2': { step: 0, due: D(0) }, 'rX|l1|0': { step: 0, due: D(0) } } };
+  t('Fällige Wiederholungen: nur fällige, nur vorhandene Routen und Teile', dueReviews(pr, T0).map(x => x.part).join() === '1' && dueReviews(pr, D(1)).length === 2);
+  t('Tageszähler über Monatsgrenze', dayKey(T0) === '2026-11-29' && dayKey(D(2)) === '2026-12-01');
+  let dOk = true;
+  for (let i = 0; i < 60; i++) { const day = dayKey(D(i)), gs = dailyGames(day, 'p' + (i % 4));
+    dOk = dOk && gs.length === DAILY.n && uniq(gs) && gs.some(g => GAMES[g].area === 'm') && gs.some(g => GAMES[g].area === 'd') && gs.join() === dailyGames(day, 'p' + (i % 4)).join(); }
+  t('Tagesaufgabe: drei verschiedene, beide Bereiche, je Tag fest', dOk && dailyGames('2026-11-29', 'a').join() !== dailyGames('2026-11-30', 'a').join());
+  const pp = { id: 'px', stars: 0 }, gs = dailyGames(dayKey(T0), 'px'), other = ORDER.find(g => gs.indexOf(g) < 0);
+  const b1 = markDaily(pp, other, T0), b2 = markDaily(pp, gs[0], T0), b3 = markDaily(pp, gs[0], T0), b4 = markDaily(pp, gs[1], T0), b5 = markDaily(pp, gs[2], T0), b6 = markDaily(pp, gs[2], T0);
+  t('Tagesaufgabe: abhaken, Bonus genau einmal', !b1 && !b2 && !b3 && !b4 && b5 && !b6 && pp.stars === DAILY.bonus && pp.daily.done.length === 3);
+  markDaily(pp, 'kette', D(1)); t('Tagesaufgabe: neuer Tag, neue Liste', pp.daily.day === dayKey(D(1)) && !pp.daily.bonus && pp.daily.done.length <= 1);
+  console.log('Zirkus-Selbsttest: ' + ok + ' OK, ' + fail + ' Fehler');
+  return { ok, fail };
+}
+function zTests() { return { mz: mzTests(), dz: dzTests(), zt: ztTests() }; }
+window.mzTests = mzTests; window.dzTests = dzTests; window.ztTests = ztTests; window.zTests = zTests;
+if (/[?&]debug=1/.test(location.search)) window.Z_TEST = zTests();
+route();
+</script>
+</body>
+</html>

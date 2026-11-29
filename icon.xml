@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher-Icon fuer den Zirkus: das Zelt aus Merk- und Denkzirkus, das Dach
+     halb tuerkis (Merken), halb orange (Denken), im Eingang ein Stern.
+     108x108, Motiv innerhalb von Radius 31 um die Mitte (54,54), damit die
+     runde Launcher-Maske nichts abschneidet. Hintergrundfarbe kommt per
+     -IconBackground. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Mast und Faehnchen -->
+    <path android:fillColor="#E8EDF2" android:pathData="M53,26 h2 v10 h-2 z" />
+    <path android:fillColor="#E0A93B" android:pathData="M55,26 l10,3 l-10,3 z" />
+
+    <!-- Zeltdach: links tuerkis, Mitte weiss, rechts orange -->
+    <path android:fillColor="#3FB6A8" android:pathData="M54,34 L30,56 H44 z" />
+    <path android:fillColor="#E8EDF2" android:pathData="M54,34 L44,56 H64 z" />
+    <path android:fillColor="#F08A5D" android:pathData="M54,34 L64,56 H78 z" />
+
+    <!-- Zeltwand mit Eingang -->
+    <path android:fillColor="#E8EDF2" android:pathData="M32,56 h44 v24 h-44 z" />
+    <path android:fillColor="#3FB6A8" android:pathData="M32,56 h9 v24 h-9 z" />
+    <path android:fillColor="#F08A5D" android:pathData="M67,56 h9 v24 h-9 z" />
+    <path android:fillColor="#12171E" android:pathData="M54,60 L46,80 H62 z" />
+
+    <!-- Stern im Eingang -->
+    <path android:fillColor="#E0A93B"
+        android:pathData="M54,66 l1.4,3 l3.2,0.3 l-2.4,2.1 l0.7,3.1 l-2.9,-1.6 l-2.9,1.6 l0.7,-3.1 l-2.4,-2.1 l3.2,-0.3 z" />
+</vector>
