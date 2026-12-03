@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1 (code 2) – 2026-12-03
+
+- Neu gebaut mit dem apk-builder-Template vom 2026-12-03: **gemeinsame Sicherung über HealthLog** (ab HealthLog 1.5). Die App schickt einmal am Tag beim Öffnen still ihren Datenstand an HealthLog und kann von dort wiederhergestellt werden (`AppBackup.java`). Am App-Code nichts geändert.
+
 ## 1.0 (code 1) – 2026-11-29
 
 Erste Version, entstanden aus Merkzirkus 1.1 und Denkzirkus 1.0.
