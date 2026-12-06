@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2 (code 3) – 2026-12-06
+
+- **Foto-Route im Merkpalast:** Statt Orte einzutippen die Räume fotografieren (Kamera oder Galerie) und die Orte direkt aufs Foto tippen – nummeriert in Gehreihenfolge, Antippen eines Punkts entfernt ihn, mehrere Fotos pro Route, je Foto ein Raumname. Beim Einprägen und Abfragen erscheint das eigene Zimmer mit pulsierendem Punkt statt der Stecknadel. Neue Knöpfe „📷 Foto-Route“ und Bearbeiten über „Deine Routen“.
+- Fotos (höchstens 1024 px, JPEG) liegen in IndexedDB `zirkus-fotos`, nicht im Spielstand; verwaiste Fotos werden beim Start und nach dem Speichern gelöscht. Die gemeinsame Sicherung über HealthLog nimmt sie mit (ganzer WebView-Ordner).
+- Erste native Brücke `ZkAndroid` (`ZirkusBridge.java`, `PalastFoto.java`, Kopie von HealthLog `MealPhoto`): Kamera schreibt über einen eigenen Provider ohne Kamera-Berechtigung. Weiter ohne INTERNET.
+
 ## 1.1 (code 2) – 2026-12-03
 
 - Neu gebaut mit dem apk-builder-Template vom 2026-12-03: **gemeinsame Sicherung über HealthLog** (ab HealthLog 1.5). Die App schickt einmal am Tag beim Öffnen still ihren Datenstand an HealthLog und kann von dort wiederhergestellt werden (`AppBackup.java`). Am App-Code nichts geändert.

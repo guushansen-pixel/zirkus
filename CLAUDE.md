@@ -17,7 +17,7 @@ Workspace-`.claude/launch.json` (Port 8260), dann
 `dzTests()`, `ztTests()`, zusammen `zTests()`). Alle müssen `0 Fehler`
 zeigen:
 
-- `mzTests` (Merken, 19): Inhalte, Umfang und Runden aller zehn Stufen,
+- `mzTests` (Merken, 24): Inhalte, Umfang und Runden aller zehn Stufen,
   Merkpalast-Regeln.
 - `dzTests` (Denken, 21): jede Rätselart auf allen zehn Stufen nachgerechnet,
   genau eine Lösung.
@@ -32,17 +32,18 @@ Rätseln reicht beliebig antworten, Sudoku per „Aufgeben“). Läuft der
 Browser-Pane ausgeblendet, sind Timer gedrosselt: Ergebnisse in `window`
 ablegen und in mehreren Aufrufen abfragen.
 
-APK bauen über den Wrapper (ohne native Brücke):
+APK bauen über den Wrapper (seit 1.2 mit Brücke `ZkAndroid` für Fotos):
 
 ```powershell
 cd "D:\claude code projects\zirkus"
-.\build.ps1 -VersionName "1.0" -VersionCode 1 -Release   # signiert -> dist\zirkus-<v>.apk
+.\build.ps1 -VersionName "1.2" -VersionCode 3 -Release   # signiert -> dist\zirkus-<v>.apk
 ```
 
 ## Konventionen
 
 - Alles in `web/index.html`, kein Framework, kein Netzwerk, Bilder nur als
-  Emoji.
+  Emoji – außer den eigenen Fotos der Foto-Route (IndexedDB `zirkus-fotos`,
+  `PH` im Speicher, `phGc` löscht verwaiste).
 - Zwei Bereiche: `ORDER_M` (Merken) und `ORDER_D` (Denken); jedes Spiel in
   `GAMES` bekommt daraus `area` 'm' oder 'd'. Keys und Symbole sind über
   beide Bereiche eindeutig (Selbsttest).
@@ -85,3 +86,7 @@ der alten Apps werden nicht übernommen (andere Paket-ID, es gab ohnehin
 keine). Offen aus den Vorgängern: Emoji-Darstellung auf dem Pixel, ob
 Stufenkurven für Daniels Kinder und ihn passen, Bedienbarkeit von 6×6-Sudoku
 und Textfeld-Dialog über der Tastatur.
+
+v1.1 (code 2, 2026-12-03): nur Neubau mit dem Template (AppBackup).
+
+v1.2 (code 3, 2026-12-06): Foto-Route im Merkpalast (`photoRoute`, `spotAt`, `hitPt`, `photosUsed`, `spotHtml`, `pickPhoto`, `shrinkImg`, Ansicht `VIEWS.fotoroute` mit Entwurf `FR` in kv `zirkus.fotodraft`, damit er einen WebView-Neustart während der Kamera übersteht). Brücke `ZkAndroid`: `android-src/ZirkusBridge.java` + `PalastFoto.java`, Patch in `build.ps1`. Selbsttests 24/24, 21/21, 14/14; im Browser mit gezeichnetem Testbild über die nachgebaute Brücke: anlegen, Punkte setzen/entfernen, zweites Foto, speichern, Runde einprägen + abfragen (5/5), bearbeiten, löschen samt Fotos. Am Gerät ungetestet (Kamera-Rückgabe, Galerie, Fotogröße, Bedienung).

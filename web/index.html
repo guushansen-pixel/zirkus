@@ -55,6 +55,13 @@ ul { margin: 6px 0; padding-left: 20px; } li { margin: 4px 0; }
 #p-body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow-y: auto; }
 .emo { font-size: 84px; line-height: 1.1; text-align: center; } .emo.mid { font-size: 56px; }
 .word { font-size: 26px; font-weight: 700; text-align: center; }
+.fspot, .fedit { position: relative; margin: 8px auto 0; max-width: 520px; line-height: 0; }
+.fspot img, .fedit img { width: 100%; border-radius: 12px; display: block; user-select: none; -webkit-user-select: none; }
+.fspot img { max-height: 46vh; object-fit: contain; }
+.fspot i, .fedit i { position: absolute; transform: translate(-50%, -50%); min-width: 28px; height: 28px; line-height: 24px; border-radius: 50%; border: 2px solid #fff;
+  background: var(--fun); color: #fff; font-style: normal; font-weight: 700; font-size: 14px; text-align: center; box-shadow: 0 0 0 3px rgba(0,0,0,.35); pointer-events: none; }
+.fspot i { min-width: 34px; height: 34px; line-height: 30px; animation: fpulse 1.2s ease-in-out infinite; }
+@keyframes fpulse { 50% { box-shadow: 0 0 0 10px rgba(240,138,93,.35); } }
 .tip { margin: 14px auto 0; max-width: 340px; text-align: center; color: var(--fun); font-weight: 600; }
 .tiles { display: grid; gap: 7px; margin: 12px 0; }
 .tiles button { padding: 8px 2px; font-size: 13px; line-height: 1.2; position: relative; min-height: 64px; }
@@ -231,6 +238,22 @@ function agoText(ts, now) {
   const d = Math.floor((new Date(now).setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 864e5);
   return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen';
 }
+
+// Foto-Route (1.2): Orte als Punkte auf eigenen Fotos. r.photos = [{id, name, pts: [{x, y}]}] ist die Quelle
+// (x, y relativ 0..1); r.stations und r.spots ({ph, x, y}, gleich lang) werden daraus abgeleitet.
+function photoRoute(photos) {
+  const stations = [], spots = [], cnt = {};
+  photos.forEach((ph, k) => {
+    const base = String(ph.name || '').replace(/\s+/g, ' ').trim().slice(0, PAL.len - 4).trim() || 'Foto ' + (k + 1), key = base.toLowerCase();
+    ph.pts.forEach(pt => { if (stations.length >= PAL.max) return; cnt[key] = (cnt[key] || 0) + 1; stations.push(base + ' ' + cnt[key]); spots.push({ ph: ph.id, x: pt.x, y: pt.y }); });
+  });
+  return { stations, spots };
+}
+function spotAt(x, y) { const c = v => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000; return { x: c(x), y: c(y) }; }
+/** Punkt unter dem Finger (Bildgröße w×h in px, Radius r px) oder -1. */
+function hitPt(pts, x, y, w, h, r) { let best = -1, bd = r * r; pts.forEach((p, i) => { const d = ((p.x - x) * w) ** 2 + ((p.y - y) * h) ** 2; if (d <= bd) { bd = d; best = i; } }); return best; }
+function photoPts(photos) { return photos.reduce((a, p) => a + p.pts.length, 0); }
+function photosUsed(profiles) { const s = new Set(); profiles.forEach(p => (p.palaces || []).forEach(r => (r.photos || []).forEach(ph => s.add(ph.id)))); return s; }
 
 // ---------------------------------------------------------------- Bausteine des Ablaufs
 const G = { active: false, token: 0, game: null, level: 1 };
@@ -794,10 +817,11 @@ function startPalast(r, li, part, nurAbfragen) {
   $('p-title').textContent = '🏛️ ' + r.name; $('p-lvl').textContent = li.name; $('play').hidden = false;
   if (location.hash !== '#play') location.hash = 'play';
   const R = makePalastRound(r.stations, li.items, part, Math.random); G.round = R;
-  const ask = () => { G.token++; choiceRecall(R.order.map(i => ({ html: '<div class="center muted">Was liegt hier?</div><div class="emo mid">📍</div><div class="word">' + esc(R.stations[i]) + '</div>',
+  const sp = i => r.spots && spotHtml(r.spots[i], '');
+  const ask = () => { G.token++; choiceRecall(R.order.map(i => ({ html: '<div class="center muted">Was liegt hier?</div>' + (sp(i) ? sp(i) + '<div class="center muted small">' + esc(R.stations[i]) + '</div>' : '<div class="emo mid">📍</div><div class="word">' + esc(R.stations[i]) + '</div>'),
     opts: options(R.items[i], R.pool, 4, Math.random).map(x => ({ html: esc(x), ok: x === R.items[i] })) })), right => finishPalast(r, li, part, R, right, nurAbfragen)); };
   if (nurAbfragen) { ask(); return; }
-  memorize(R.stations.map((s, i) => '<div class="center muted">Ort ' + (i + 1) + '</div><div class="word">📍 ' + esc(s) + '</div><div class="emo mid">⬇️</div>' +
+  memorize(R.stations.map((s, i) => '<div class="center muted">Ort ' + (i + 1) + (sp(i) ? ' · ' + esc(s) : '') + '</div>' + (sp(i) ? r.spots && spotHtml(r.spots[i], i + 1) : '<div class="word">📍 ' + esc(s) + '</div><div class="emo mid">⬇️</div>') +
     '<div class="word" style="color:var(--acc)">' + esc(R.items[i]) + '</div><div class="tip">Stell es dir genau dort vor.<br>' + tip(i) + '</div>'), ask);
 }
 function finishPalast(r, li, part, R, right, nurAbfragen) {
@@ -888,11 +912,11 @@ VIEWS.denken = () => {
 VIEWS.info = () => {
   view.innerHTML = '<div class="card"><h2>Zwei Bereiche</h2><div class="small"><b>Merken:</b> vier Merktechniken der Gedächtnissportler, drei schräge Merkaufgaben und dein eigener Merkpalast. <b>Denken:</b> sieben Rätselarten, die das Handy jedes Mal neu erzeugt. Ein Spieler hat in beiden Bereichen dieselben Sterne.</div></div>' +
     '<div class="card"><h2>Merken: was ein gutes Merkbild ausmacht</h2><div class="small">Gedächtnissportler haben kein besseres Gehirn. Sie verwandeln alles in Bilder, die so verrückt sind, dass man sie nicht mehr vergisst, und legen sie an festen Orten ab.</div><ul class="small"><li>übertrieben groß oder winzig klein</li><li>in Bewegung: es fällt, platzt, tanzt</li><li>mit Geräusch, Geruch oder Gefühl</li><li>albern, eklig oder unmöglich</li><li>du selbst kommst darin vor</li></ul></div>' +
-    '<div class="card"><h2>Dein Merkpalast</h2><div class="small">Mit einer eigenen Route (Wohnung, Schulweg, Arbeitsweg) lernst du echte Inhalte: Einkauf, Referat, Vokabeln, die Punkte einer Rede. Route und Liste tippst du einmal ein; abgefragt wird per Auswahl. Nach dem Einprägen erinnert dich die Startseite an Wiederholungen nach 1, 3, 7 und 21 Tagen; so wandert die Liste ins Langzeitgedächtnis.</div></div>' +
+    '<div class="card"><h2>Dein Merkpalast</h2><div class="small">Mit einer eigenen Route (Wohnung, Schulweg, Arbeitsweg) lernst du echte Inhalte: Einkauf, Referat, Vokabeln, die Punkte einer Rede. Route und Liste tippst du einmal ein – oder du fotografierst die Räume und tippst die Orte aufs Foto. Abgefragt wird per Auswahl. Nach dem Einprägen erinnert dich die Startseite an Wiederholungen nach 1, 3, 7 und 21 Tagen; so wandert die Liste ins Langzeitgedächtnis.</div></div>' +
     '<div class="card"><h2>Denken: die Rätsel</h2><ul class="small">' + ORDER_D.map(g => '<li><b>' + GAMES[g].name + ':</b> ' + GAMES[g].kurz + '</li>').join('') + '</ul><div class="small">Kein Rätsel ist vorgefertigt. Das Handy rechnet vor dem Stellen nach, dass es genau eine Lösung gibt. Raten ist nie nötig.</div></div>' +
     '<div class="card"><h2>Stufen, Sterne, Tagesaufgabe</h2><div class="small">Jedes Spiel hat zehn Stufen. Klappt eine Runde, geht es eine Stufe höher, sonst eine zurück. Für jede geschaffte Runde gibt es Sterne in Höhe der Stufe. Das Alter legt nur den Einstieg fest. Jeden Tag schlägt der Zirkus drei Spiele aus beiden Bereichen vor; wer alle drei spielt, bekommt ' + DAILY.bonus + ' Sterne extra.</div></div>' +
     '<div class="card"><h2>Ehrlich eingeordnet</h2><div class="small">Die Merktechniken funktionieren nachweislich, wenn man sie anwendet. Die Merkaufgaben und Rätsel machen vor allem in genau diesen Aufgaben besser und üben, geduldig Schritt für Schritt zu schließen. Ein allgemein „stärkeres Gedächtnis“ oder „mehr Intelligenz“ ist nicht belegt.</div></div>' +
-    '<div class="muted small">Zirkus v1.0 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
+    '<div class="muted small">Zirkus v1.2 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
 };
 const TITLES = { info: 'So funktioniert es', palast: 'Dein Merkpalast', merken: '🧠 Merken', denken: '💡 Denken' };
 function render(name) {
@@ -954,17 +978,133 @@ VIEWS.palast = () => {
       '<button class="primary block" id="pl-go">Einprägen und abfragen</button>' + (last ? '<button class="block" id="pl-ask">Nur abfragen, ohne nachzusehen</button>' : '');
   }
   h += '</div>';
-  const rows = (arr, attr, unit, key) => '<div class="lst">' + arr.map(x => '<button ' + attr + '="' + x.id + '"><b>' + esc(x.name) + '</b><span class="sub">' + x[key].length + ' ' + unit + ' · ändern</span></button>').join('') + '</div>';
-  h += '<div class="card"><h2>Deine Routen</h2>' + (p.palaces.length ? rows(p.palaces, 'data-er', 'Orte', 'stations') : '<div class="muted small">Noch keine Route. Eine Route ist ein Weg mit festen Orten, den du auswendig kennst.</div>') + '<button class="block" id="pl-nr">+ Neue Route</button></div>';
+  const rows = (arr, attr, unit, key) => '<div class="lst">' + arr.map(x => '<button ' + attr + '="' + x.id + '"><b>' + (x.photos ? '📷 ' : '') + esc(x.name) + '</b><span class="sub">' + x[key].length + ' ' + unit + ' · ändern</span></button>').join('') + '</div>';
+  h += '<div class="card"><h2>Deine Routen</h2>' + (p.palaces.length ? rows(p.palaces, 'data-er', 'Orte', 'stations') : '<div class="muted small">Noch keine Route. Eine Route ist ein Weg mit festen Orten, den du auswendig kennst.</div>') + '<div class="row"><button class="grow" id="pl-nr">+ Neue Route</button><button class="grow" id="pl-nf">📷 Foto-Route</button></div>' +
+    '<div class="muted small" style="margin-top:6px">Foto-Route: Räume fotografieren und die Orte direkt aufs Foto tippen. Beim Lernen und Abfragen siehst du dann dein echtes Zimmer.</div></div>';
   h += '<div class="card"><h2>Deine Listen</h2>' + (p.lists.length ? rows(p.lists, 'data-el', 'Dinge', 'items') : '<div class="muted small">Noch keine Liste. Eine Liste ist das, was du dir merken willst.</div>') + '<button class="block" id="pl-nl">+ Neue Liste</button></div>';
   view.innerHTML = h;
   const on = (sel, fn) => view.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b.dataset));
   on('[data-sr]', d => { PV.route = d.sr; PV.part = 0; VIEWS.palast(); }); on('[data-sl]', d => { PV.list = d.sl; PV.part = 0; VIEWS.palast(); }); on('[data-sp]', d => { PV.part = +d.sp; VIEWS.palast(); });
-  on('[data-er]', d => palastDialog('r', p.palaces.find(x => x.id === d.er))); on('[data-el]', d => palastDialog('l', p.lists.find(x => x.id === d.el)));
-  $('pl-nr').onclick = () => palastDialog('r', null); $('pl-nl').onclick = () => palastDialog('l', null);
+  on('[data-er]', d => { const x = p.palaces.find(y => y.id === d.er); if (x && x.photos) fotoRouteOpen(x); else palastDialog('r', x); }); on('[data-el]', d => palastDialog('l', p.lists.find(x => x.id === d.el)));
+  $('pl-nr').onclick = () => palastDialog('r', null); $('pl-nf').onclick = () => fotoRouteOpen(null); $('pl-nl').onclick = () => palastDialog('l', null);
   if ($('pl-go')) $('pl-go').onclick = () => startPalast(r, li, PV.part, false);
   if ($('pl-ask')) $('pl-ask').onclick = () => startPalast(r, li, PV.part, true);
 };
+
+// ---------------------------------------------------------------- Foto-Route (1.2)
+// Fotos liegen in IndexedDB "zirkus-fotos" (nicht im localStorage: zu groß), im Speicher in PH.
+// Die gemeinsame Sicherung (AppBackup) nimmt den ganzen WebView-Ordner mit, also auch die Fotos.
+const PH = {}; let phDb = null, phReady = false;
+function phOpen() {
+  return phDb || (phDb = new Promise((res, rej) => { const q = indexedDB.open('zirkus-fotos', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }));
+}
+function phTx(mode, fn) { return phOpen().then(d => new Promise((res, rej) => { const t = d.transaction('p', mode); fn(t.objectStore('p')); t.oncomplete = () => res(); t.onerror = () => rej(t.error); })); }
+function phPut(id, url) { PH[id] = url; return phTx('readwrite', s => s.put(url, id)).catch(() => {}); }
+function phLoad() {
+  return phTx('readonly', s => { const c = s.openCursor(); c.onsuccess = () => { const k = c.result; if (k) { PH[k.key] = k.value; k.continue(); } }; })
+    .catch(() => {}).then(() => { phReady = true; });
+}
+/** Fotos löschen, die keine Route (und kein offener Entwurf) mehr braucht. */
+function phGc() {
+  if (!phReady) return Promise.resolve();
+  const used = photosUsed(db.profiles); if (FR.r) FR.r.photos.forEach(p => used.add(p.id));
+  const gone = Object.keys(PH).filter(k => !used.has(k)); if (!gone.length) return Promise.resolve();
+  gone.forEach(k => delete PH[k]);
+  return phTx('readwrite', s => gone.forEach(k => s.delete(k))).catch(() => {});
+}
+function shrinkImg(src, max, done) {
+  const im = new Image();
+  im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); done(c.toDataURL('image/jpeg', 0.8)); };
+  im.onerror = () => done(null); im.src = src;
+}
+/** Kamera (true) oder Galerie: am Handy über die Brücke, im Browser über ein Datei-Feld. done(dataUrl | null, fehler). */
+function pickPhoto(camera, done) {
+  const N = window.ZkAndroid;
+  if (N && N.photoPick) {
+    window.zkPhoto = (ok, err) => {
+      if (!ok) { done(null, err || ''); return; }
+      const b = N.takePhoto(); if (!b) { done(null, 'Kein Foto bekommen'); return; }
+      shrinkImg('data:image/jpeg;base64,' + b, 1024, u => done(u, u ? '' : 'Bild nicht lesbar'));
+    };
+    N.photoPick(!!camera); return;
+  }
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (camera) inp.setAttribute('capture', 'environment');
+  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => shrinkImg(rd.result, 1024, u => done(u, u ? '' : 'Bild nicht lesbar')); rd.readAsDataURL(f); };
+  inp.click();
+}
+/** Foto mit Punkt; ohne geladenes Foto ''. */
+function spotHtml(sp, label) {
+  const u = sp && PH[sp.ph]; if (!u) return '';
+  return '<div class="fspot"><img src="' + u + '" alt=""><i style="left:' + (sp.x * 100).toFixed(1) + '%;top:' + (sp.y * 100).toFixed(1) + '%">' + (label || '') + '</i></div>';
+}
+// Editor als eigene Ansicht #fotoroute. Entwurf überlebt einen Neustart des WebViews (Kamera-App im Vordergrund).
+const FR_K = 'zirkus.fotodraft';
+const FR = Object.assign({ r: null, orig: null, k: 0 }, load(FR_K, {}));
+function frSave() { try { localStorage.setItem(FR_K, JSON.stringify(FR)); } catch (e) {} }
+function frEnd() { FR.r = null; FR.orig = null; FR.k = 0; localStorage.removeItem(FR_K); }
+function fotoRouteOpen(r) {
+  FR.r = r ? { name: r.name, photos: JSON.parse(JSON.stringify(r.photos || [])) } : { name: '', photos: [] };
+  FR.orig = r ? r.id : null; FR.k = 0; frSave(); frNav = true; location.hash = 'fotoroute';
+}
+let frMsg = '', frBusy = false, frNav = false;
+// zurück zum Merkpalast: per Zurück, wenn wir von dort kamen, sonst ersetzen (nach Neustart des WebViews)
+function frLeave() { if (frNav) { frNav = false; history.back(); } else { history.replaceState(null, '', '#palast'); render('palast'); } }
+VIEWS.fotoroute = () => {
+  const p = prof(); if (!p || !FR.r) { frEnd(); history.replaceState(null, '', '#palast'); render('palast'); return; }
+  const d = FR.r, n = photoPts(d.photos), ph = d.photos[FR.k] || null, off = d.photos.slice(0, FR.k).reduce((a, x) => a + x.pts.length, 0);
+  let h = '<div class="card"><label class="f" style="margin-top:0">Name der Route</label><input type="text" id="fr-name" maxlength="24" placeholder="z. B. Unsere Wohnung" value="' + esc(d.name) + '">' +
+    '<div class="muted small" style="margin-top:8px">' + (isKid(p) ? 'Mach ein Foto von deinem Zimmer und tipp auf die Stellen, an die du später Dinge legst. Immer in derselben Reihenfolge!' :
+      'Fotografiere die Räume in der Reihenfolge, in der du sie abgehst, und tippe auf jedem Foto die Orte an (Tür, Regal, Lampe …). Antippen eines Punkts entfernt ihn.') + '</div></div>';
+  h += '<div class="card"><div class="chips">' + d.photos.map((x, i) => '<button class="chip' + (i === FR.k ? ' on' : '') + '" data-fk="' + i + '">' + (i + 1) + ' ' + esc(x.name || 'Foto') + ' · ' + x.pts.length + '</button>').join('') + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="grow" id="fr-cam">📷 Foto</button><button class="grow" id="fr-gal">🖼️ Galerie</button></div>' + (frBusy ? '<div class="muted small" style="margin-top:6px">Foto wird geladen …</div>' : '');
+  if (ph) {
+    h += '<label class="f">Raum</label><input type="text" id="fr-room" maxlength="20" placeholder="z. B. Küche" value="' + esc(ph.name || '') + '">' +
+      '<div class="fedit" id="fr-img">' + (PH[ph.id] ? '<img src="' + PH[ph.id] + '" alt="" draggable="false">' : '<div class="muted small" style="padding:20px">Foto fehlt</div>') +
+      ph.pts.map((pt, i) => '<i style="left:' + (pt.x * 100).toFixed(1) + '%;top:' + (pt.y * 100).toFixed(1) + '%">' + (off + i + 1) + '</i>').join('') + '</div>' +
+      '<div class="row" style="margin-top:6px"><span class="muted small grow">Tippe auf die Orte in Reihenfolge.</span><button class="ghost bad" id="fr-delph">Foto entfernen</button></div>';
+  }
+  h += '</div><div class="card"><div class="small">' + n + ' Orte' + (n < PAL.min ? ' – mindestens ' + PAL.min : n >= PAL.max ? ' – mehr gehen nicht' : '') + '</div><div class="small bad" id="fr-msg">' + esc(frMsg) + '</div>' +
+    '<div class="btns">' + (FR.orig ? '<button class="ghost bad" id="fr-del">Löschen</button>' : '') + '<button class="ghost" id="fr-x">Abbrechen</button><button class="primary" id="fr-ok">Speichern</button></div></div>';
+  view.innerHTML = h; frMsg = '';
+  const redraw = () => { frSave(); VIEWS.fotoroute(); };
+  $('fr-name').oninput = e => { d.name = e.target.value; frSave(); };
+  if ($('fr-room')) $('fr-room').oninput = e => { ph.name = e.target.value; frSave(); };
+  if ($('fr-room')) $('fr-room').onchange = redraw;
+  view.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => { FR.k = +b.dataset.fk; redraw(); });
+  const add = cam => {
+    if (frBusy) return; frBusy = true; VIEWS.fotoroute();
+    pickPhoto(cam, (u, err) => {
+      frBusy = false;
+      if (u) { const id = 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); phPut(id, u); d.photos.push({ id, name: '', pts: [] }); FR.k = d.photos.length - 1; }
+      else if (err) frMsg = err;
+      if (location.hash === '#fotoroute') redraw();
+    });
+  };
+  $('fr-cam').onclick = () => add(true); $('fr-gal').onclick = () => add(false);
+  if ($('fr-delph')) $('fr-delph').onclick = () => { d.photos.splice(FR.k, 1); FR.k = Math.max(0, FR.k - 1); redraw(); };
+  const img = $('fr-img');
+  if (img && img.querySelector('img')) img.onclick = e => {
+    const rc = img.querySelector('img').getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width, y = (e.clientY - rc.top) / rc.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    const hit = hitPt(ph.pts, x, y, rc.width, rc.height, 22);
+    if (hit >= 0) ph.pts.splice(hit, 1);
+    else if (photoPts(d.photos) < PAL.max) { ph.pts.push(spotAt(x, y)); beep(660, 0.04); }
+    redraw();
+  };
+  $('fr-x').onclick = () => { frEnd(); phGc(); frLeave(); };
+  if ($('fr-del')) $('fr-del').onclick = () => { p.palaces = p.palaces.filter(x => x.id !== FR.orig); frEnd(); save(); phGc(); frLeave(); };
+  $('fr-ok').onclick = () => {
+    const name = d.name.trim(), photos = d.photos.filter(x => x.pts.length);
+    if (!name) { frMsg = 'Bitte der Route einen Namen geben.'; VIEWS.fotoroute(); return; }
+    if (photoPts(photos) < PAL.min) { frMsg = 'Bitte mindestens ' + PAL.min + ' Orte antippen.'; VIEWS.fotoroute(); return; }
+    let o = FR.orig && p.palaces.find(x => x.id === FR.orig);
+    if (!o) { o = { id: 'r' + Date.now().toString(36) }; p.palaces.push(o); }
+    const pr = photoRoute(photos);
+    Object.assign(o, { name: name.slice(0, 24), photos, stations: pr.stations, spots: pr.spots });
+    PV.route = o.id; PV.part = 0; frEnd(); save(); phGc(); frLeave();
+  };
+};
+TITLES.fotoroute = '📷 Foto-Route';
 
 // ---------------------------------------------------------------- Selbsttests
 function mzTests() {
@@ -1010,6 +1150,18 @@ function mzTests() {
   t('Merkpalast: Runden stimmig, genau eine richtige Antwort', pOk && kurz.order.join() === '0,1,2' && options('a', kurz.pool, 4, rnd).length === 3);
   t('Merkpalast: Bestehen, Sterne, Zeitangabe', PASS.palast(4, 4) && !PASS.palast(4, 3) && PASS.palast(10, 9) && palastStars(10) === 5 && palastStars(3) === 2 &&
     agoText(new Date(2026, 10, 16, 23, 0).getTime(), new Date(2026, 10, 16, 23, 30).getTime()) === 'heute' && agoText(new Date(2026, 10, 15, 23, 50).getTime(), new Date(2026, 10, 16, 0, 10).getTime()) === 'gestern' && agoText(new Date(2026, 10, 10).getTime(), new Date(2026, 10, 16).getTime()) === 'vor 6 Tagen');
+  { // Foto-Route (1.2)
+    const pr = photoRoute([{ id: 'a', name: ' Küche ', pts: [{ x: .1, y: .2 }, { x: .5, y: .5 }] }, { id: 'b', name: '', pts: [{ x: .9, y: .9 }] }, { id: 'c', name: 'küche', pts: [{ x: 0, y: 1 }] }]);
+    t('Foto-Route: Orte nummeriert und eindeutig, Punkte parallel', pr.stations.join('|') === 'Küche 1|Küche 2|Foto 2 1|küche 3' && pr.spots.length === 4 && pr.spots[2].ph === 'b' && pr.spots[1].x === .5 && uniq(pr.stations.map(x => x.toLowerCase())), pr.stations.join('|'));
+    const big = photoRoute([{ id: 'x', name: 'Flur', pts: Array.from({ length: 40 }, () => ({ x: .5, y: .5 })) }]);
+    t('Foto-Route: höchstens ' + PAL.max + ' Orte, Punkte im Bild', big.stations.length === PAL.max && big.spots.length === PAL.max && JSON.stringify(spotAt(-0.2, 1.23456)) === '{"x":0,"y":1}' && spotAt(0.12345, 0.5).x === 0.123);
+    const pts = [{ x: .1, y: .1 }, { x: .5, y: .5 }];
+    t('Foto-Route: Antippen trifft den nahen Punkt', hitPt(pts, .52, .51, 400, 300, 22) === 1 && hitPt(pts, .3, .3, 400, 300, 22) === -1 && hitPt([], .5, .5, 400, 300, 22) === -1);
+    t('Foto-Route: benutzte Fotos über alle Spieler', [...photosUsed([{ palaces: [{ photos: [{ id: 'a' }, { id: 'b' }] }, { stations: [] }] }, { palaces: [{ photos: [{ id: 'c' }] }] }, {}])].join() === 'a,b,c');
+    const sv = PH.zz; PH.zz = 'data:image/png;base64,AA';
+    t('Foto-Route: Foto mit Punkt, ohne Foto nichts', spotHtml({ ph: 'zz', x: .25, y: .5 }, 3).includes('left:25.0%;top:50.0%">3</i>') && spotHtml({ ph: 'nix', x: 0, y: 0 }) === '' && spotHtml(undefined) === '');
+    if (sv === undefined) delete PH.zz; else PH.zz = sv;
+  }
   console.log('Selbsttest: ' + ok + ' OK, ' + fail + ' Fehler');
   return { ok, fail };
 }
@@ -1104,6 +1256,7 @@ function zTests() { return { mz: mzTests(), dz: dzTests(), zt: ztTests() }; }
 window.mzTests = mzTests; window.dzTests = dzTests; window.ztTests = ztTests; window.zTests = zTests;
 if (/[?&]debug=1/.test(location.search)) window.Z_TEST = zTests();
 route();
+if (window.indexedDB) phLoad().then(() => { phGc(); const h = location.hash.slice(1); if (h === 'palast' || h === 'fotoroute') render(h); });
 </script>
 </body>
 </html>

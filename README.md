@@ -43,6 +43,10 @@ Die Loci-Methode mit eigenen Orten und eigenen Inhalten (Merken →
 
 - **Route:** Name plus 3 bis 30 Orte, einer je Zeile, in Gehreihenfolge. Für
   den Einstieg gibt es die Vorlage „Wohnung" (zehn Orte, änderbar).
+- **Foto-Route** (seit 1.2): Räume fotografieren und die Orte aufs Foto
+  tippen (Reihenfolge = Nummer, Antippen entfernt). Lernen und Abfragen zeigen
+  das Foto mit pulsierendem Punkt. Ortsnamen entstehen aus dem Raumnamen
+  („Küche 1“, „Küche 2“ …).
 - **Liste:** Name plus 3 bis 30 Einträge, einer je Zeile. Beliebiger Text,
   auch „dog = Hund". Leere und doppelte Zeilen fallen weg, Zeilen werden auf
   40 Zeichen gekürzt.
@@ -125,11 +129,14 @@ nicht und sagt das auch.
 
 `zirkus.data.v1`: `{schema, cur, profiles: [{id, name, age: 'k1'|'k2'|'e',
 levels: {spiel: stufe}, stats: {spiel: {n, ok, best}}, stars,
-palaces: [{id, name, stations: [text], last: {list, part, ts, right, n}}],
+palaces: [{id, name, stations: [text], last: {list, part, ts, right, n},
+  photos?: [{id, name, pts: [{x, y}]}], spots?: [{ph, x, y}]}],
 lists: [{id, name, items: [text]}],
 reviews: {"route|liste|teil": {step, due}},
 daily: {day, games: [spiel], done: [spiel], bonus}}]}`
 
 Spielschlüssel sind über beide Bereiche eindeutig, `stats.palast` zählt die
-Merkpalast-Runden. Kein Backup, keine Brücke zu Android: Der Spielstand
-liegt nur auf dem Gerät. Spielstände der alten Apps werden nicht übernommen.
+Merkpalast-Runden. Bei Foto-Routen ist `photos` die Quelle, `stations` und
+`spots` (gleich lang) werden daraus abgeleitet; die Bilder selbst liegen in
+IndexedDB `zirkus-fotos` (Schlüssel = Foto-id). Der Spielstand liegt nur auf
+dem Gerät; Sicherung über HealthLog (AppBackup). Spielstände der alten Apps werden nicht übernommen.
