@@ -90,3 +90,5 @@ und Textfeld-Dialog über der Tastatur.
 v1.1 (code 2, 2026-12-03): nur Neubau mit dem Template (AppBackup).
 
 v1.2 (code 3, 2026-12-06): Foto-Route im Merkpalast (`photoRoute`, `spotAt`, `hitPt`, `photosUsed`, `spotHtml`, `pickPhoto`, `shrinkImg`, Ansicht `VIEWS.fotoroute` mit Entwurf `FR` in kv `zirkus.fotodraft`, damit er einen WebView-Neustart während der Kamera übersteht). Brücke `ZkAndroid`: `android-src/ZirkusBridge.java` + `PalastFoto.java`, Patch in `build.ps1`. Selbsttests 24/24, 21/21, 14/14; im Browser mit gezeichnetem Testbild über die nachgebaute Brücke: anlegen, Punkte setzen/entfernen, zweites Foto, speichern, Runde einprägen + abfragen (5/5), bearbeiten, löschen samt Fotos. Am Gerät ungetestet (Kamera-Rückgabe, Galerie, Fotogröße, Bedienung).
+
+v1.3 (code 4, 2026-12-07): Design 2026 (gemeinsame Grundlage aus Breathe Well 2.9, Akzent Pink #F27BBD, bewusst verspielter): angehängter CSS-Block „Design 2026“. Bereiche Merken/Denken mit eigenem Verlauf (pink/orange), Treffer/Fehler als innere Ringe statt Rahmen, `.palbtn .sub` darf umbrechen (lief vorher über den Rand). Nur CSS plus Versionsanzeige; im Browser geprüft (Start, Merken, Leuchtweg).

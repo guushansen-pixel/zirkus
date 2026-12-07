@@ -111,6 +111,46 @@ button.ok { background: #1E3B2E; border-color: var(--good); } button.err { backg
 .areas .ic { font-size: 40px; line-height: 1.1; display: block; } .areas b { display: block; font-size: 19px; margin-top: 4px; }
 .areas .lv { display: block; font-size: 12px; color: var(--muted); }
 .areas button[data-area="d"] { border-color: #5A3A2C; } .areas button[data-area="m"] { border-color: #24524C; }
+/* ====================================================================
+   Design 2026 (seit v1.3) - gemeinsame Grundlage aus Breathe Well 2.9,
+   eigene Akzentfarbe Pink. Nur Tokens und Bausteine, die Regeln oben bleiben.
+   ==================================================================== */
+:root {
+  --bg: #0C1220; --card: #141D30; --line: #22304A; --txt: #E9EEF6; --muted: #8E9BB3;
+  --acc: #F27BBD; --on-acc: #2E0A1E; --good: #5BD19A; --bad: #F08A7A; --warn: #F2C14E;
+  --chip: #1B2740; --field: #0A1020; --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 6px 18px rgba(0,0,0,0.25);
+}
+html, body { -webkit-font-smoothing: antialiased; }
+body { background: radial-gradient(120% 50% at 10% -5%, rgba(242,123,189,0.14), transparent 60%), radial-gradient(90% 40% at 100% 0%, rgba(110,140,255,0.12), transparent 60%), var(--bg) fixed; min-height: 100vh; }
+header h1 { font-weight: 800; letter-spacing: -0.02em; }
+.card { border: none; border-radius: 20px; padding: 16px; box-shadow: var(--shadow); }
+.card h2 { color: var(--acc); font-size: 12px; letter-spacing: .08em; font-weight: 700; }
+.big { font-weight: 800; letter-spacing: -0.02em; }
+button, .chip { background: var(--chip); border: none; border-radius: 14px; }
+button.primary { background: var(--acc); color: var(--on-acc); border-radius: 999px; box-shadow: 0 6px 16px rgba(242,123,189,0.25); }
+button.ghost { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.chip { border-radius: 999px; }
+.chip.on { background: var(--acc); color: var(--on-acc); }
+.item { border-top-color: rgba(255,255,255,0.06); }
+textarea, input[type=text], input[type=number] { background: var(--field); border-color: var(--line); border-radius: 12px; }
+.bar { background: var(--field); }
+.bar i { background: linear-gradient(90deg, var(--acc), rgba(255,255,255,0.6)); }
+#modal { background: rgba(4,8,16,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#modal > div { border-radius: 24px 24px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.4); }
+#play { background: radial-gradient(120% 50% at 10% -5%, rgba(242,123,189,0.14), transparent 60%), radial-gradient(90% 40% at 100% 0%, rgba(110,140,255,0.12), transparent 60%), var(--bg); }
+.games button, .areas button, .palbtn, .lst button { border-radius: 18px; }
+.areas button { border: none; }
+.areas button[data-area="d"] { background: linear-gradient(135deg, rgba(240,138,93,0.22), rgba(240,138,93,0.06)), var(--chip); }
+.areas button[data-area="m"] { background: linear-gradient(135deg, rgba(242,123,189,0.22), rgba(242,123,189,0.06)), var(--chip); }
+.tiles button.lit { background: var(--acc); color: var(--on-acc); }
+.tiles button, .opts button, .keys button, .slots button, .pal button { border-radius: 14px; }
+.tiles button.ok, button.ok { background: rgba(91,209,154,0.20); box-shadow: inset 0 0 0 2px var(--good); }
+.tiles button.err, button.err { background: rgba(240,138,122,0.18); box-shadow: inset 0 0 0 2px var(--bad); }
+.pal button.sel, .sd button.sel { background: rgba(242,123,189,0.20); box-shadow: inset 0 0 0 2px var(--acc); }
+.digits div, .sol, .why, .stm, .mx div, .sd button.giv { background: var(--field); }
+.mx div { border: none; }
+.hist div { border-top-color: rgba(255,255,255,0.06); }
+.palbtn .sub { white-space: normal; }
 </style>
 </head>
 <body>
@@ -916,7 +956,7 @@ VIEWS.info = () => {
     '<div class="card"><h2>Denken: die Rätsel</h2><ul class="small">' + ORDER_D.map(g => '<li><b>' + GAMES[g].name + ':</b> ' + GAMES[g].kurz + '</li>').join('') + '</ul><div class="small">Kein Rätsel ist vorgefertigt. Das Handy rechnet vor dem Stellen nach, dass es genau eine Lösung gibt. Raten ist nie nötig.</div></div>' +
     '<div class="card"><h2>Stufen, Sterne, Tagesaufgabe</h2><div class="small">Jedes Spiel hat zehn Stufen. Klappt eine Runde, geht es eine Stufe höher, sonst eine zurück. Für jede geschaffte Runde gibt es Sterne in Höhe der Stufe. Das Alter legt nur den Einstieg fest. Jeden Tag schlägt der Zirkus drei Spiele aus beiden Bereichen vor; wer alle drei spielt, bekommt ' + DAILY.bonus + ' Sterne extra.</div></div>' +
     '<div class="card"><h2>Ehrlich eingeordnet</h2><div class="small">Die Merktechniken funktionieren nachweislich, wenn man sie anwendet. Die Merkaufgaben und Rätsel machen vor allem in genau diesen Aufgaben besser und üben, geduldig Schritt für Schritt zu schließen. Ein allgemein „stärkeres Gedächtnis“ oder „mehr Intelligenz“ ist nicht belegt.</div></div>' +
-    '<div class="muted small">Zirkus v1.2 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
+    '<div class="muted small">Zirkus v1.3 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
 };
 const TITLES = { info: 'So funktioniert es', palast: 'Dein Merkpalast', merken: '🧠 Merken', denken: '💡 Denken' };
 function render(name) {
