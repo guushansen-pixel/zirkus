@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3 (code 4) – 2026-12-07
+
+- **Design 2026:** gemeinsame Grundlage aus Breathe Well 2.9 als angehängter CSS-Block, Akzent Pink #F27BBD, bewusst verspielter.
+- Merken und Denken haben je einen eigenen Verlauf (pink/orange); Treffer und Fehler zeigen innere Ringe statt Rahmen.
+- Die Unterzeile im Merkpalast-Knopf bricht jetzt um, statt über den Rand zu laufen.
+- Nur CSS und Versionsanzeige, am Spiel nichts geändert. APK für 1.3 noch nicht gebaut.
+
 ## 1.2 (code 3) – 2026-12-06
 
 - **Foto-Route im Merkpalast:** Statt Orte einzutippen die Räume fotografieren (Kamera oder Galerie) und die Orte direkt aufs Foto tippen – nummeriert in Gehreihenfolge, Antippen eines Punkts entfernt ihn, mehrere Fotos pro Route, je Foto ein Raumname. Beim Einprägen und Abfragen erscheint das eigene Zimmer mit pulsierendem Punkt statt der Stecknadel. Neue Knöpfe „📷 Foto-Route“ und Bearbeiten über „Deine Routen“.
