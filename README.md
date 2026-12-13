@@ -7,7 +7,9 @@ Gedächtnissportler, schräge Merkaufgaben, eigener Merkpalast) und **Denken**
 pro Spieler; Alter, Stufen und Sterne gelten in beiden Bereichen.
 Entstanden aus [Merkzirkus](../merkzirkus) 1.1 und [Denkzirkus](../denkzirkus) 1.0.
 
-APK: [dist/zirkus-1.0.apk](dist/zirkus-1.0.apk)
+APK: [dist/zirkus-1.2.apk](dist/zirkus-1.2.apk) (Stand 1.2). Für 1.3 gibt es
+noch keine gebaute APK; gebaut wird lokal unter Windows mit `build.ps1`
+(siehe [CLAUDE.md](CLAUDE.md)).
 
 ## Startseite
 
