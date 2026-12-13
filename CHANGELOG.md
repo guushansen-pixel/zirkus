@@ -1,11 +1,17 @@
 # Changelog
 
+## 1.3.1 (code 5) – 2026-12-13
+
+- **Spielstand mit Versionsnummer:** beim Start wird ein älterer Spielstand Schritt für Schritt auf das aktuelle Datenmodell gebracht, vorher gesichert; ein unlesbarer oder neuerer Stand wird nicht überschrieben.
+- Selbsttests laufen jetzt bei jedem Push automatisch auf GitHub (Merken 24, Denken 21, Zirkus 22).
+- APK `dist/zirkus-1.3.1.apk`.
+
 ## 1.3 (code 4) – 2026-12-07
 
 - **Design 2026:** gemeinsame Grundlage aus Breathe Well 2.9 als angehängter CSS-Block, Akzent Pink #F27BBD, bewusst verspielter.
 - Merken und Denken haben je einen eigenen Verlauf (pink/orange); Treffer und Fehler zeigen innere Ringe statt Rahmen.
 - Die Unterzeile im Merkpalast-Knopf bricht jetzt um, statt über den Rand zu laufen.
-- Nur CSS und Versionsanzeige, am Spiel nichts geändert. APK für 1.3 noch nicht gebaut.
+- Nur CSS und Versionsanzeige, am Spiel nichts geändert. APK als GitHub-Release v1.3.
 
 ## 1.2 (code 3) – 2026-12-06
 

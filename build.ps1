@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Baut den Zirkus (Merken + Denken) ueber apk-builder.
 .DESCRIPTION
@@ -15,8 +15,8 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$VersionName = '1.3',
-    [int]$VersionCode = 4,
+    [string]$VersionName = '1.3.1',
+    [int]$VersionCode = 5,
     [switch]$Release,
     [switch]$Install
 )
