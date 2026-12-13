@@ -181,11 +181,58 @@ textarea, input[type=text], input[type=number] { background: var(--field); borde
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- Daten
-const K = { db: 'zirkus.data.v1' };
+const K = { db: 'zirkus.data.v1', bak: 'zirkus.data.backup' };   // Sicherung: bak + '.migriert' / '.kaputt' / '.neuer'
 let saveOk = true;
 function load(k, fb) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch (e) { return fb; } }
-const db = Object.assign({ schema: 1, profiles: [], cur: null }, load(K.db, {}));
-function save() { try { localStorage.setItem(K.db, JSON.stringify(db)); } catch (e) { saveOk = false; } }
+// Spielstand-Version. Wer das Datenmodell ändert: SCHEMA um 1 erhöhen und in
+// MIGRATE[alte Version] einen Schritt eintragen, der einen Stand der alten Version
+// in die nächste umbaut (bekommt eine Kopie, darf sie ändern, gibt sie zurück).
+// Nie einen Schritt nachträglich ändern oder löschen: alte Stände (auch aus einer
+// HealthLog-Sicherung) laufen alle Schritte der Reihe nach durch. Test in ztTests.
+const SCHEMA = 1;
+const MIGRATE = {
+  // 1: d => { ...; return d; },   // 1 -> 2
+};
+function isDb(d) { return !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.profiles); }
+/** Rein: gespeicherten Text in einen aktuellen Spielstand umbauen.
+ *  state: 'neu' (nichts da), 'ok', 'migriert', 'kaputt' (nicht lesbar oder Schritt
+ *  gescheitert), 'neuer' (von einer neueren App-Version). Bei 'kaputt' und 'neuer'
+ *  ist db leer und der alte Text darf nicht überschrieben werden. */
+function migrateDb(raw, schema, steps) {
+  schema = schema || SCHEMA; steps = steps || MIGRATE;
+  const fresh = () => ({ schema, profiles: [], cur: null });
+  if (raw == null || raw === '') return { db: fresh(), state: 'neu', from: null };
+  let d; try { d = JSON.parse(raw); } catch (e) { return { db: fresh(), state: 'kaputt', from: null, err: 'JSON' }; }
+  if (!isDb(d)) return { db: fresh(), state: 'kaputt', from: null, err: 'Form' };
+  const from = d.schema == null ? 1 : d.schema;   // vor der Versionsnummer gab es nur Stand 1
+  if (!(Number.isInteger(from) && from >= 1)) return { db: fresh(), state: 'kaputt', from, err: 'schema ' + from };
+  if (from > schema) return { db: fresh(), state: 'neuer', from };
+  let v = from;
+  try {
+    while (v < schema) {
+      if (typeof steps[v] !== 'function') throw new Error('kein Schritt ' + v + ' -> ' + (v + 1));
+      d = steps[v](d); v++;
+      if (!isDb(d)) throw new Error('Schritt ' + (v - 1) + ' -> ' + v + ' liefert keinen Spielstand');
+      d.schema = v;
+    }
+  } catch (e) { return { db: fresh(), state: 'kaputt', from, err: String(e && e.message || e) }; }
+  d.schema = schema;
+  if (!('cur' in d)) d.cur = null;
+  return { db: d, state: from < schema ? 'migriert' : 'ok', from };
+}
+const dbRaw = (() => { try { return localStorage.getItem(K.db); } catch (e) { return null; } })();
+const dbLoad = migrateDb(dbRaw);
+// Unlesbaren oder fremden Stand nie still überschreiben: erst sichern, sonst gar nicht speichern.
+// Vor einer Migration ebenfalls den alten Text sichern (ein Schritt kann falsch sein).
+let saveBlocked = false;
+if (dbLoad.state !== 'neu' && dbLoad.state !== 'ok') {
+  try { localStorage.setItem(K.bak + '.' + dbLoad.state, JSON.stringify({ ts: Date.now(), state: dbLoad.state, from: dbLoad.from, err: dbLoad.err || null, raw: dbRaw })); }
+  catch (e) { if (dbLoad.state !== 'migriert') saveBlocked = true; }
+}
+if (dbLoad.state === 'neuer') saveBlocked = true;   // ältere App über neuerem Stand: nichts anfassen
+const db = dbLoad.db;
+function save() { if (saveBlocked) { saveOk = false; return; } try { localStorage.setItem(K.db, JSON.stringify(db)); } catch (e) { saveOk = false; } }
+if (dbLoad.state === 'migriert') save();
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 // Altersgruppen: Einstiegsstufe und Zeitfaktor fuer alles, was von selbst ablaeuft.
@@ -914,11 +961,18 @@ function testLine() {
   const T = Z_TEST, f = T.mz.fail + T.dz.fail + T.zt.fail;
   return '<div class="card small ' + (f ? 'bad' : 'good') + '" id="selftest">Selbsttest: Merken ' + T.mz.ok + ' OK, Denken ' + T.dz.ok + ' OK, Zirkus ' + T.zt.ok + ' OK, ' + f + ' Fehler</div>';
 }
+// Hinweis, wenn der gespeicherte Stand nicht gelesen werden konnte (siehe migrateDb).
+function dbNote() {
+  if (dbLoad.state === 'neuer') return '<div class="card small bad">Dieser Spielstand stammt aus einer neueren Version von Zirkus. Bitte die neue Version installieren. Bis dahin wird nichts gespeichert, damit er erhalten bleibt.</div>';
+  if (dbLoad.state === 'kaputt') return '<div class="card small bad">Der alte Spielstand ließ sich nicht lesen und wurde ' + (saveBlocked ? 'nicht angefasst. Bis zur Klärung wird nichts gespeichert.' : 'zur Sicherheit beiseitegelegt. Hier beginnt ein neuer.') + '</div>';
+  return '';
+}
 VIEWS.home = () => {
   const p = prof();
-  if (!p) { view.innerHTML = '<div class="card center"><div class="emo mid">🎪</div><div class="big">Willkommen im Zirkus</div><div class="muted">Merken und Denken für Kinder und Erwachsene. Leg zuerst einen Spieler an.</div><button class="primary block" id="h-new">Spieler anlegen</button></div>'; $('h-new').onclick = () => profileDialog(null); return; }
+  if (!p) { view.innerHTML = dbNote() + '<div class="card center"><div class="emo mid">🎪</div><div class="big">Willkommen im Zirkus</div><div class="muted">Merken und Denken für Kinder und Erwachsene. Leg zuerst einen Spieler an.</div><button class="primary block" id="h-new">Spieler anlegen</button></div>'; $('h-new').onclick = () => profileDialog(null); return; }
   const now = Date.now(), dl = dailyOf(p, now), due = dueReviews(p, now);
   let h = '';
+  h += dbNote();
   if (!saveOk) h += '<div class="card small bad">Der Spielstand ließ sich nicht speichern.</div>';
   h += testLine();
   h += '<div class="card"><div class="chips">' + db.profiles.map(x => '<button class="chip' + (x === p ? ' on' : '') + '" data-p="' + x.id + '">' + esc(x.name) + '</button>').join('') + '<button class="chip" id="h-add">+</button></div>' +
@@ -1046,7 +1100,7 @@ function phLoad() {
 }
 /** Fotos löschen, die keine Route (und kein offener Entwurf) mehr braucht. */
 function phGc() {
-  if (!phReady) return Promise.resolve();
+  if (!phReady || dbLoad.state === 'kaputt' || dbLoad.state === 'neuer') return Promise.resolve();   // Fotos des nicht gelesenen Stands behalten
   const used = photosUsed(db.profiles); if (FR.r) FR.r.photos.forEach(p => used.add(p.id));
   const gone = Object.keys(PH).filter(k => !used.has(k)); if (!gone.length) return Promise.resolve();
   gone.forEach(k => delete PH[k]);
@@ -1289,6 +1343,21 @@ function ztTests() {
   const b1 = markDaily(pp, other, T0), b2 = markDaily(pp, gs[0], T0), b3 = markDaily(pp, gs[0], T0), b4 = markDaily(pp, gs[1], T0), b5 = markDaily(pp, gs[2], T0), b6 = markDaily(pp, gs[2], T0);
   t('Tagesaufgabe: abhaken, Bonus genau einmal', !b1 && !b2 && !b3 && !b4 && b5 && !b6 && pp.stars === DAILY.bonus && pp.daily.done.length === 3);
   markDaily(pp, 'kette', D(1)); t('Tagesaufgabe: neuer Tag, neue Liste', pp.daily.day === dayKey(D(1)) && !pp.daily.bonus && pp.daily.done.length <= 1);
+  // Spielstand-Migration (migrateDb ist rein; hier mit einem ausgedachten Schema 3).
+  const st = { schema: 1, cur: 'p1', profiles: [{ id: 'p1', name: 'Ä', age: 'e', levels: { kette: 5 }, stats: {}, stars: 7, extra: { x: 1 } }] }, stJ = JSON.stringify(st);
+  const m0 = migrateDb(stJ);
+  t('Spielstand: aktueller Stand bleibt unverändert', m0.state === 'ok' && JSON.stringify(m0.db) === stJ && SCHEMA === 1 && Object.keys(MIGRATE).every(k => +k >= 1 && +k < SCHEMA && typeof MIGRATE[k] === 'function'));
+  t('Spielstand: jede alte Version hat einen Schritt', (() => { for (let v = 1; v < SCHEMA; v++) if (typeof MIGRATE[v] !== 'function') return false; return true; })());
+  t('Spielstand: leer und ohne Versionsnummer', migrateDb(null).state === 'neu' && migrateDb(null).db.schema === SCHEMA && migrateDb(null).db.profiles.length === 0 && migrateDb(JSON.stringify({ profiles: [], cur: null })).state === 'ok');
+  t('Spielstand: Kaputtes wird erkannt, nicht geraten', ['{kaputt', '[]', '42', '"x"', '{}', '{"profiles":{}}', '{"schema":0,"profiles":[]}', '{"schema":"2","profiles":[]}'].every(r => migrateDb(r).state === 'kaputt' && migrateDb(r).db.profiles.length === 0));
+  const S3 = { 1: d => { d.profiles.forEach(p => { p.sterne = p.stars; delete p.stars; }); return d; }, 2: d => { d.neu2 = d.profiles.length; return d; } };
+  const m3 = migrateDb(stJ, 3, S3), p3 = m3.db.profiles[0];
+  t('Spielstand: Schritte der Reihe nach, Unbekanntes bleibt', m3.state === 'migriert' && m3.from === 1 && m3.db.schema === 3 && p3.sterne === 7 && !('stars' in p3) && m3.db.neu2 === 1 && p3.extra.x === 1 && p3.levels.kette === 5 && m3.db.cur === 'p1');
+  t('Spielstand: Zwischenstand macht nur die fehlenden Schritte', migrateDb(JSON.stringify({ schema: 2, profiles: [{ id: 'a', stars: 3 }] }), 3, S3).db.profiles[0].stars === 3 && migrateDb(JSON.stringify({ schema: 2, profiles: [] }), 3, S3).db.neu2 === 0);
+  const mF = migrateDb(JSON.stringify({ schema: 4, profiles: [{ id: 'z' }] }), 3, S3);
+  t('Spielstand: neuere Version wird nicht angefasst', mF.state === 'neuer' && mF.from === 4 && mF.db.profiles.length === 0);
+  const mE = migrateDb(stJ, 3, { 1: S3[1], 2: () => { throw new Error('x'); } }), mL = migrateDb(stJ, 3, { 1: S3[1] }), mB = migrateDb(stJ, 2, { 1: () => null });
+  t('Spielstand: gescheiterter oder fehlender Schritt gilt als kaputt', mE.state === 'kaputt' && mL.state === 'kaputt' && mB.state === 'kaputt' && mE.db.profiles.length === 0);
   console.log('Zirkus-Selbsttest: ' + ok + ' OK, ' + fail + ' Fehler');
   return { ok, fail };
 }
