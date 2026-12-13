@@ -21,8 +21,8 @@ zeigen:
   Merkpalast-Regeln.
 - `dzTests` (Denken, 21): jede Rätselart auf allen zehn Stufen nachgerechnet,
   genau eine Lösung.
-- `ztTests` (Zirkus, 14): Bereiche, Einstiegsstufe je Bereich,
-  Wiederholungsplan 1/3/7/21 Tage, Tagesaufgabe.
+- `ztTests` (Zirkus, 22): Bereiche, Einstiegsstufe je Bereich,
+  Wiederholungsplan 1/3/7/21 Tage, Tagesaufgabe, Spielstand-Migration.
 
 Alle Spiele im Browser durchspielen: `makeRound` umhüllen
 (`makeRound = (g,l,r) => (window.RR = orig(g,l,r))`), dann einen Roboter je
@@ -61,6 +61,8 @@ cd "D:\claude code projects\zirkus"
 - Merkpalast (`startPalast`, `VIEWS.palast`) hat keine Stufen. Wiederholung
   über `reviewNext` (rein) in `p.reviews`, Schlüssel `route|liste|teil`.
   Spielertext nur durch `esc()` ins HTML.
+- Datenmodell ändern nur mit Migration: `SCHEMA` erhöhen und Schritt in
+  `MIGRATE[alte Version]` (siehe README, Datenmodell); alte Schritte nie ändern.
 - Tagesaufgabe: `dailyGames(tag, profilId)` ist rein und deterministisch,
   `markDaily` hakt in `finishRound` ab (gespielt zählt, nicht nur
   geschafft).

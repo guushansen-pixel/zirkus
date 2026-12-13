@@ -140,3 +140,15 @@ Merkpalast-Runden. Bei Foto-Routen ist `photos` die Quelle, `stations` und
 `spots` (gleich lang) werden daraus abgeleitet; die Bilder selbst liegen in
 IndexedDB `zirkus-fotos` (Schlüssel = Foto-id). Der Spielstand liegt nur auf
 dem Gerät; Sicherung über HealthLog (AppBackup). Spielstände der alten Apps werden nicht übernommen.
+
+**Version und Migration:** `schema` ist die Version des Datenmodells (`SCHEMA`
+im Code, zurzeit 1; ein Stand ohne `schema` gilt als 1). Beim Start baut
+`migrateDb` den gespeicherten Text Schritt für Schritt über `MIGRATE[v]`
+(v → v+1) auf den aktuellen Stand um; unbekannte Felder bleiben erhalten.
+Vorher wird der alte Text unter `zirkus.data.backup.migriert` gesichert.
+Ist der Stand nicht lesbar oder scheitert ein Schritt, landet er unter
+`zirkus.data.backup.kaputt` und die App beginnt leer; stammt er von einer
+neueren App-Version (`schema` > `SCHEMA`, etwa nach Rücksicherung oder
+Downgrade), wird nichts gespeichert. In beiden Fällen löscht `phGc` keine
+Fotos. Wer das Datenmodell ändert: `SCHEMA` erhöhen, Schritt in `MIGRATE`
+eintragen, alte Schritte nie ändern.
