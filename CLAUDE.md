@@ -24,6 +24,11 @@ zeigen:
 - `ztTests` (Zirkus, 14): Bereiche, Einstiegsstufe je Bereich,
   Wiederholungsplan 1/3/7/21 Tage, Tagesaufgabe.
 
+Headless in einem Befehl: `node tools/selftest.mjs` (Playwright mit
+Chromium; startet `serve.mjs` selbst, Exit 1 bei Testfehler oder
+Konsolenfehler). Dasselbe läuft per GitHub Actions
+(`.github/workflows/selbsttests.yml`) bei jedem Push und PR.
+
 Alle Spiele im Browser durchspielen: `makeRound` umhüllen
 (`makeRound = (g,l,r) => (window.RR = orig(g,l,r))`), dann einen Roboter je
 Spiel bis `#r-done` klicken lassen (Kacheln per `pointerdown`, sonst

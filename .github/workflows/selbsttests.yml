@@ -1,0 +1,22 @@
+name: Selbsttests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  selbsttests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright mit Chromium installieren
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Selbsttests (Merken, Denken, Zirkus) und Konsole
+        run: node tools/selftest.mjs
