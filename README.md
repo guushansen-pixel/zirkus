@@ -1,5 +1,7 @@
 # Zirkus
 
+[![Selbsttests](https://github.com/guushansen-pixel/zirkus/actions/workflows/selbsttests.yml/badge.svg)](https://github.com/guushansen-pixel/zirkus/actions/workflows/selbsttests.yml)
+
 Offline-Android-App: Gedächtnis- und Logik-Training für Kinder und
 Erwachsene. Zwei Bereiche in einer App: **Merken** (Merktechniken der
 Gedächtnissportler, schräge Merkaufgaben, eigener Merkpalast) und **Denken**
