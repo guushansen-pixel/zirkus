@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2 (code 6) – 2026-12-14
+
+Fehler aus dem Gerätetest am Pixel:
+- Mini-Sudoku und Muster-Lücke: Das Raster wurde zusammengedrückt, Zifferntasten und Antwortknöpfe lagen über der untersten Reihe. Jetzt hat das Raster seine volle Größe.
+- „Stimmt das sicher?“: Die Erklärungen nutzen jetzt die Einzahl, wo sie hingehört („jedes Knurz ist ein Quork“ statt „jedes Knurze ist ein Quorks“).
+- Zahlenreihen, Muster-Lücke, Wer ist größer? und Stimmt das sicher? stellen in einer Runde keine Aufgabe mehr doppelt.
+
 ## 1.3.1 (code 5) – 2026-12-13
 
 - **Spielstand mit Versionsnummer:** beim Start wird ein älterer Spielstand Schritt für Schritt auf das aktuelle Datenmodell gebracht, vorher gesichert; ein unlesbarer oder neuerer Stand wird nicht überschrieben.

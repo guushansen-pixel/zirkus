@@ -19,7 +19,7 @@ zeigen:
 
 - `mzTests` (Merken, 24): Inhalte, Umfang und Runden aller zehn Stufen,
   Merkpalast-Regeln.
-- `dzTests` (Denken, 21): jede Rätselart auf allen zehn Stufen nachgerechnet,
+- `dzTests` (Denken, 23): jede Rätselart auf allen zehn Stufen nachgerechnet,
   genau eine Lösung.
 - `ztTests` (Zirkus, 22): Bereiche, Einstiegsstufe je Bereich,
   Wiederholungsplan 1/3/7/21 Tage, Tagesaufgabe, Spielstand-Migration.
@@ -41,7 +41,7 @@ APK bauen über den Wrapper (seit 1.2 mit Brücke `ZkAndroid` für Fotos):
 
 ```powershell
 cd "D:\claude code projects\zirkus"
-.\build.ps1 -VersionName "1.3.1" -VersionCode 5 -Release   # signiert -> dist\zirkus-<v>.apk
+.\build.ps1 -VersionName "1.3.2" -VersionCode 6 -Release   # signiert -> dist\zirkus-<v>.apk
 ```
 
 ## Konventionen
@@ -100,4 +100,6 @@ v1.2 (code 3, 2026-12-06): Foto-Route im Merkpalast (`photoRoute`, `spotAt`, `hi
 
 v1.3 (code 4, 2026-12-07): Design 2026 (gemeinsame Grundlage aus Breathe Well 2.9, Akzent Pink #F27BBD, bewusst verspielter): angehängter CSS-Block „Design 2026“. Bereiche Merken/Denken mit eigenem Verlauf (pink/orange), Treffer/Fehler als innere Ringe statt Rahmen, `.palbtn .sub` darf umbrechen (lief vorher über den Rand). Nur CSS plus Versionsanzeige; im Browser geprüft (Start, Merken, Leuchtweg). APK als GitHub-Release v1.3 (nicht in `dist/` eingecheckt).
 
-v1.3.1 (code 5, 2026-12-13): PRs 1–3 zusammengeführt (Doku, CI-Selbsttests per GitHub Actions, Spielstand-Versionsprüfung mit `SCHEMA`/`MIGRATE`). Selbsttests 24/24, 21/21, 22/22, Konsole fehlerfrei. APK `dist/zirkus-1.3.1.apk`, am Gerät ungetestet.
+v1.3.1 (code 5, 2026-12-13): PRs 1–3 zusammengeführt (Doku, CI-Selbsttests per GitHub Actions, Spielstand-Versionsprüfung mit `SCHEMA`/`MIGRATE`). Selbsttests 24/24, 21/21, 22/22, Konsole fehlerfrei. Am 2026-12-14 per adb am Pixel durchgetestet (Profil „Test“): alles lief, bis auf die drei Punkte, die 1.3.2 behebt.
+
+v1.3.2 (code 6, 2026-12-14): Fixes aus dem Gerätetest. (1) Raster bei Mini-Sudoku (`.sd`) und Muster-Lücke (`.mx`) wurde als Flex-Kind von `#p-body` mit `margin: auto` nur so breit wie sein Inhalt und niedriger als seine Zeilen; Tasten lagen über der letzten Reihe. Jetzt `width: 100%; flex-shrink: 0`, dazu `justify-content: safe center`. (2) Erklärungen bei „Stimmt das sicher?“: Platzhalter `{A}` Mehrzahl, `{a}` Einzahl (vorher „jedes Knurze ist ein Quorks“). (3) `distinct()` verhindert doppelte Aufgaben in einer Runde (Zahlenreihen, Muster, Vergleich, Schluss). Selbsttests 24/24, 23/23, 22/22. APK `dist/zirkus-1.3.2.apk`.

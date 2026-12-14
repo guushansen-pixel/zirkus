@@ -52,7 +52,10 @@ ul { margin: 6px 0; padding-left: 20px; } li { margin: 4px 0; }
 #p-top { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 #p-close { background: none; border: 0; font-size: 28px; padding: 0 10px 4px 0; }
 #p-title { flex: 1; font-weight: 700; font-size: 18px; } #p-lvl { font-size: 13px; color: var(--muted); }
-#p-body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow-y: auto; }
+#p-body { flex: 1; display: flex; flex-direction: column; justify-content: center; justify-content: safe center; min-height: 0; overflow-y: auto; }
+/* Raster nicht schrumpfen lassen: als Flex-Kind mit margin auto wurde es sonst nur so breit wie sein Inhalt
+   und niedriger als seine Zeilen, die Tasten darunter lagen dann über der letzten Reihe (Gerätetest 1.3.1). */
+#p-body > .sd, #p-body > .mx { width: 100%; flex-shrink: 0; }
 .emo { font-size: 84px; line-height: 1.1; text-align: center; } .emo.mid { font-size: 56px; }
 .word { font-size: 26px; font-weight: 700; text-align: center; }
 .fspot, .fedit { position: relative; margin: 8px auto 0; max-width: 520px; line-height: 0; }
@@ -554,18 +557,18 @@ function makeSudoku(l, rnd) {
 // ---- 7. Schlussfolgern: zwei Aussagen und eine Behauptung. valid = folgt sicher.
 // q: alle | kein | einige (Gruppen) oder ist | istnicht (x = eine Figur).
 const FORMEN = [
-  { min: 1, p: [['alle', 'A', 'B'], ['ist', 'x', 'A']], c: ['ist', 'x', 'B'], valid: true, why: 'Alle A sind B, und x ist ein A. Also ist x auch ein B.' },
-  { min: 1, p: [['alle', 'A', 'B'], ['ist', 'x', 'B']], c: ['ist', 'x', 'A'], valid: false, why: 'Alle A sind B, aber nicht jedes B muss ein A sein. x könnte ein anderes B sein.' },
-  { min: 1, p: [['kein', 'A', 'B'], ['ist', 'x', 'A']], c: ['istnicht', 'x', 'B'], valid: true, why: 'Kein A ist ein B, und x ist ein A. Also kann x kein B sein.' },
-  { min: 2, p: [['einige', 'A', 'B'], ['ist', 'x', 'A']], c: ['ist', 'x', 'B'], valid: false, why: 'Nur einige A sind B. Ob x dazugehört, weiß man nicht.' },
-  { min: 4, p: [['alle', 'A', 'B'], ['istnicht', 'x', 'B']], c: ['istnicht', 'x', 'A'], valid: true, why: 'Wäre x ein A, müsste x auch ein B sein. x ist aber kein B.' },
-  { min: 4, p: [['alle', 'A', 'B'], ['istnicht', 'x', 'A']], c: ['istnicht', 'x', 'B'], valid: false, why: 'x ist kein A, könnte aber trotzdem ein B sein: Es gibt vielleicht B, die keine A sind.' },
-  { min: 4, p: [['alle', 'A', 'B'], ['alle', 'B', 'C']], c: ['alle', 'A', 'C'], valid: true, why: 'Jedes A ist ein B, jedes B ist ein C. Also ist jedes A ein C.' },
-  { min: 5, p: [['alle', 'A', 'B'], ['alle', 'B', 'C']], c: ['alle', 'C', 'A'], valid: false, why: 'Umgekehrt gilt es nicht: Es kann C geben, die keine A sind.' },
-  { min: 7, p: [['alle', 'A', 'B'], ['kein', 'B', 'C']], c: ['kein', 'A', 'C'], valid: true, why: 'Jedes A ist ein B, und kein B ist ein C. Also ist auch kein A ein C.' },
-  { min: 7, p: [['alle', 'A', 'B'], ['einige', 'B', 'C']], c: ['einige', 'A', 'C'], valid: false, why: 'Die B, die C sind, müssen keine A sein.' },
-  { min: 8, p: [['einige', 'A', 'B'], ['alle', 'B', 'C']], c: ['einige', 'A', 'C'], valid: true, why: 'Die A, die B sind, sind damit auch C.' },
-  { min: 8, p: [['kein', 'A', 'B'], ['kein', 'B', 'C']], c: ['kein', 'A', 'C'], valid: false, why: 'Aus zwei „kein“ folgt nichts: A und C könnten sogar dasselbe sein.' }];
+  { min: 1, p: [['alle', 'A', 'B'], ['ist', 'x', 'A']], c: ['ist', 'x', 'B'], valid: true, why: 'Alle {A} sind {B}, und x ist ein {a}. Also ist x auch ein {b}.' },
+  { min: 1, p: [['alle', 'A', 'B'], ['ist', 'x', 'B']], c: ['ist', 'x', 'A'], valid: false, why: 'Alle {A} sind {B}, aber nicht jedes {b} muss ein {a} sein. x könnte ein anderes {b} sein.' },
+  { min: 1, p: [['kein', 'A', 'B'], ['ist', 'x', 'A']], c: ['istnicht', 'x', 'B'], valid: true, why: 'Kein {a} ist ein {b}, und x ist ein {a}. Also kann x kein {b} sein.' },
+  { min: 2, p: [['einige', 'A', 'B'], ['ist', 'x', 'A']], c: ['ist', 'x', 'B'], valid: false, why: 'Nur einige {A} sind {B}. Ob x dazugehört, weiß man nicht.' },
+  { min: 4, p: [['alle', 'A', 'B'], ['istnicht', 'x', 'B']], c: ['istnicht', 'x', 'A'], valid: true, why: 'Wäre x ein {a}, müsste x auch ein {b} sein. x ist aber kein {b}.' },
+  { min: 4, p: [['alle', 'A', 'B'], ['istnicht', 'x', 'A']], c: ['istnicht', 'x', 'B'], valid: false, why: 'x ist kein {a}, könnte aber trotzdem ein {b} sein: Es gibt vielleicht {B}, die keine {A} sind.' },
+  { min: 4, p: [['alle', 'A', 'B'], ['alle', 'B', 'C']], c: ['alle', 'A', 'C'], valid: true, why: 'Jedes {a} ist ein {b}, jedes {b} ist ein {c}. Also ist jedes {a} ein {c}.' },
+  { min: 5, p: [['alle', 'A', 'B'], ['alle', 'B', 'C']], c: ['alle', 'C', 'A'], valid: false, why: 'Umgekehrt gilt es nicht: Es kann {C} geben, die keine {A} sind.' },
+  { min: 7, p: [['alle', 'A', 'B'], ['kein', 'B', 'C']], c: ['kein', 'A', 'C'], valid: true, why: 'Jedes {a} ist ein {b}, und kein {b} ist ein {c}. Also ist auch kein {a} ein {c}.' },
+  { min: 7, p: [['alle', 'A', 'B'], ['einige', 'B', 'C']], c: ['einige', 'A', 'C'], valid: false, why: 'Die {B}, die {C} sind, müssen keine {A} sein.' },
+  { min: 8, p: [['einige', 'A', 'B'], ['alle', 'B', 'C']], c: ['einige', 'A', 'C'], valid: true, why: 'Die {A}, die {B} sind, sind damit auch {C}.' },
+  { min: 8, p: [['kein', 'A', 'B'], ['kein', 'B', 'C']], c: ['kein', 'A', 'C'], valid: false, why: 'Aus zwei „kein“ folgt nichts: {A} und {C} könnten sogar dasselbe sein.' }];
 const QUATSCH = [['Blubb', 'Blubbs'], ['Zapp', 'Zapps'], ['Mipp', 'Mipps'], ['Quork', 'Quorks'], ['Fnurp', 'Fnurps'], ['Glimm', 'Glimms'], ['Wumpel', 'Wumpel'], ['Zwirbel', 'Zwirbel'], ['Knurz', 'Knurze'], ['Flapp', 'Flapps']];
 const FIGUREN = ['Fips', 'Momo', 'Zotti', 'Kuno', 'Pips', 'Lulu'];
 function stmtText(s, w) {
@@ -575,7 +578,8 @@ function stmtText(s, w) {
 }
 function makeSchluss(l, rnd) {
   const f = sample(FORMEN.filter(x => x.min <= l), 1, rnd)[0], q = sample(QUATSCH, 3, rnd), w = { A: q[0], B: q[1], C: q[2], x: FIGUREN[Math.floor(rnd() * FIGUREN.length)] };
-  const sub = t => t.replace(/\bA\b/g, w.A[1]).replace(/\bB\b/g, w.B[1]).replace(/\bC\b/g, w.C[1]).replace(/\bx\b/g, w.x);
+  // {A} = Mehrzahl, {a} = Einzahl (bis 1.3.1 stand überall die Mehrzahl: "jedes Knurze ist ein Quorks").
+  const sub = t => t.replace(/\{([ABCabc])\}/g, (_, k) => w[k.toUpperCase()][k === k.toUpperCase() ? 1 : 0]).replace(/\bx\b/g, w.x);
   return { form: f, premises: f.p.map(s => stmtText(s, w)), concl: stmtText(f.c, w), valid: f.valid, why: sub(f.why) };
 }
 // Rechnet nach, ob eine Form wirklich zwingend ist: alle Welten mit 3 Dingen durchprobieren.
@@ -586,6 +590,17 @@ function formValid(f) {
   return true;
 }
 
+// n Aufgaben erzeugen, möglichst ohne Wiederholung in einer Runde (Gerätetest 1.3.1: dieselbe Zahlenreihe kam zweimal).
+// Gibt es auf einer Stufe zu wenige verschiedene Aufgaben, wird nach 30 Versuchen je Platz eine Wiederholung zugelassen.
+function distinct(n, make, key) {
+  const out = [], seen = new Set();
+  for (let i = 0; i < n; i++) {
+    let R = make(), t = 0;
+    while (seen.has(key(R)) && ++t < 30) R = make();
+    seen.add(key(R)); out.push(R);
+  }
+  return out;
+}
 // Fragen mit Auswahl; nach jeder Antwort die Erklaerung, weiter per Knopf. done(Zahl der richtigen).
 function quiz(qs, done) {
   let i = 0, right = 0;
@@ -783,14 +798,14 @@ const GAMES = {
     k: 'In jeder Zahlenreihe steckt eine geheime Regel. Finde sie heraus und wähle die Zahl, die als nächste kommt.',
     e: 'Jede Reihe folgt einer Regel: feste Schritte, wachsende Schritte, Malnehmen, zwei verschachtelte Reihen. Schau zuerst auf die Abstände zwischen den Zahlen.',
     run(_, l) {
-      const qs = range(5).map(() => { const R = makeReihe(l, Math.random); return { html: '<div class="seq">' + R.terms.join('  ') + '  <em>?</em></div>', opts: R.opts.map(o => ({ html: String(o), ok: o === R.answer })), why: 'Regel: ' + R.rule + '. Richtig ist ' + R.answer + '.' }; });
+      const qs = distinct(5, () => makeReihe(l, Math.random), R => R.terms.join(',')).map(R => { return { html: '<div class="seq">' + R.terms.join('  ') + '  <em>?</em></div>', opts: R.opts.map(o => ({ html: String(o), ok: o === R.answer })), why: 'Regel: ' + R.rule + '. Richtig ist ' + R.answer + '.' }; });
       quiz(qs, right => finishRound(right >= 4, right + ' von 5 richtig', ''));
     } },
   muster: { name: 'Muster-Lücke', icon: '🧩', kurz: 'Welches Bild gehört in die Lücke?',
     k: 'In dem Feld fehlt ein Bild. Schau dir Zeilen und Spalten an: Formen, Farben und Anzahl folgen einer Regel. Welches Bild passt?',
     e: 'Wie in Matrizentests: Form, Farbe und Anzahl folgen je einer eigenen Regel über Zeilen und Spalten. Prüfe die Eigenschaften einzeln nacheinander, nicht alle auf einmal.',
     run(_, l) {
-      const qs = range(4).map(() => { const M = makeMuster(l, Math.random);
+      const qs = distinct(4, () => makeMuster(l, Math.random), M => JSON.stringify(M.cells)).map(M => {
         return { html: '<div class="mx">' + M.cells.map((c, i) => i === M.miss ? '<div class="miss">?</div>' : '<div>' + fig(c) + '</div>').join('') + '</div>', opts: M.opts.map(o => ({ html: fig(o), ok: o === M.right })) }; });
       quiz(qs, right => finishRound(right >= 3, right + ' von 4 richtig', ''));
     } },
@@ -820,7 +835,7 @@ const GAMES = {
     k: 'Du bekommst ein paar Sätze, wer größer, älter oder schneller ist. Daraus kannst du die ganze Reihenfolge herausfinden. Tipp: Stell die Kinder im Kopf in eine Reihe.',
     e: 'Transitives Schließen: Aus einzelnen Vergleichen die Gesamtordnung bilden. Die Sätze stehen durcheinander und wechseln die Richtung (größer und kleiner).',
     run(_, l) {
-      const qs = range(4).map(() => { const R = makeVergleich(l, Math.random);
+      const qs = distinct(4, () => makeVergleich(l, Math.random), R => R.stmts.join('|') + R.frage).map(R => {
         return { html: '<div class="stm">' + R.stmts.map(esc).join('<br>') + '</div><div class="q">' + esc(R.frage) + '</div>', opts: R.opts.map(o => ({ html: esc(o), ok: o === R.answer })), why: 'Reihenfolge (' + R.dim[2] + ' zuerst): ' + R.order.join(' › ') }; });
       quiz(qs, right => finishRound(right >= 3, right + ' von 4 richtig', ''));
     } },
@@ -875,7 +890,7 @@ const GAMES = {
     k: 'Hier geht es um Quatsch-Wesen wie Blubbs und Zapps. Du bekommst zwei Sätze, die stimmen. Dann kommt eine Behauptung. Stimmt sie dann ganz sicher, oder könnte es auch anders sein?',
     e: 'Logisches Schließen mit sinnlosen Begriffen, damit Vorwissen nicht hilft. Gefragt ist, ob die Behauptung zwingend folgt, nicht ob sie möglich ist. Typische Falle: einen Satz einfach umdrehen.',
     run(_, l) {
-      const qs = range(6).map(() => { const R = makeSchluss(l, Math.random);
+      const qs = distinct(6, () => makeSchluss(l, Math.random), R => R.premises.join('|') + R.concl).map(R => {
         return { html: '<div class="stm">' + R.premises.map(esc).join('<br>') + '</div><div class="q">Stimmt dann sicher:<br><b>' + esc(R.concl) + '</b></div>', opts: [{ html: 'Ja, sicher', ok: R.valid }, { html: 'Nein, nicht sicher', ok: !R.valid }], why: esc(R.why) }; });
       quiz(qs, right => finishRound(right >= 5, right + ' von 6 richtig', ''));
     } },
@@ -1010,7 +1025,7 @@ VIEWS.info = () => {
     '<div class="card"><h2>Denken: die Rätsel</h2><ul class="small">' + ORDER_D.map(g => '<li><b>' + GAMES[g].name + ':</b> ' + GAMES[g].kurz + '</li>').join('') + '</ul><div class="small">Kein Rätsel ist vorgefertigt. Das Handy rechnet vor dem Stellen nach, dass es genau eine Lösung gibt. Raten ist nie nötig.</div></div>' +
     '<div class="card"><h2>Stufen, Sterne, Tagesaufgabe</h2><div class="small">Jedes Spiel hat zehn Stufen. Klappt eine Runde, geht es eine Stufe höher, sonst eine zurück. Für jede geschaffte Runde gibt es Sterne in Höhe der Stufe. Das Alter legt nur den Einstieg fest. Jeden Tag schlägt der Zirkus drei Spiele aus beiden Bereichen vor; wer alle drei spielt, bekommt ' + DAILY.bonus + ' Sterne extra.</div></div>' +
     '<div class="card"><h2>Ehrlich eingeordnet</h2><div class="small">Die Merktechniken funktionieren nachweislich, wenn man sie anwendet. Die Merkaufgaben und Rätsel machen vor allem in genau diesen Aufgaben besser und üben, geduldig Schritt für Schritt zu schließen. Ein allgemein „stärkeres Gedächtnis“ oder „mehr Intelligenz“ ist nicht belegt.</div></div>' +
-    '<div class="muted small">Zirkus v1.3.1 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
+    '<div class="muted small">Zirkus v1.3.2 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
 };
 const TITLES = { info: 'So funktioniert es', palast: 'Dein Merkpalast', merken: '🧠 Merken', denken: '💡 Denken' };
 function render(name) {
@@ -1292,6 +1307,22 @@ function dzTests() {
     else { const m = R.frage.match(/: (\S+) oder (\S+)\?/); exp = R.order.indexOf(m[1]) < R.order.indexOf(m[2]) ? m[1] : m[2]; }
     return R.stmts.length === VGL_N[l] - 1 && R.answer === exp && R.opts.indexOf(R.answer) >= 0 && uniq(R.opts) || R.frage + ' -> ' + R.answer + ' statt ' + exp; });
   t('Vergleichen: Antwort stimmt mit der Reihenfolge überein', !bad.length, bad[0]);
+
+  // 1.3.2: keine doppelte Aufgabe in einer Runde, Erklärungen mit Einzahl nach "jedes/ein/kein"
+  let dup = [];
+  for (let l = 1; l <= 10; l++) for (let k = 0; k < 20; k++) {
+    const keys = distinct(5, () => makeReihe(l, rnd), R => R.terms.join(',')).map(R => R.terms.join(','));
+    if (new Set(keys).size < keys.length) dup.push('Stufe ' + l + ': ' + keys.join(' / '));
+  }
+  t('Zahlenreihen: keine Reihe doppelt in einer Runde', !dup.length, dup[0]);
+  const plural = new Set(QUATSCH.filter(q => q[0] !== q[1]).map(q => q[1]));
+  let gram = [];
+  for (let l = 1; l <= 10; l++) for (let k = 0; k < 40; k++) {
+    const R = makeSchluss(l, rnd), m = R.why.match(/\b(jedes|ein|kein|anderes) (\S+?)[ .,:]/g) || [];
+    m.forEach(s => { const wd = s.split(' ')[1].replace(/[ .,:]$/, ''); if (plural.has(wd)) gram.push(R.why); });
+    if (/[{}]/.test(R.why)) gram.push(R.why);
+  }
+  t('Stimmt das sicher: Einzahl nach jedes/ein/kein in den Erklärungen', !gram.length, gram[0]);
 
   t('Code-Rückmeldung', JSON.stringify(feedback([0, 1, 2, 3], [0, 1, 2, 3])) === '{"exact":4,"color":0}' && JSON.stringify(feedback([0, 1, 2, 3], [1, 0, 3, 2])) === '{"exact":0,"color":4}' &&
     JSON.stringify(feedback([0, 0, 1, 2], [0, 1, 0, 0])) === '{"exact":1,"color":2}' && JSON.stringify(feedback([0, 1, 2], [3, 3, 3])) === '{"exact":0,"color":0}');
