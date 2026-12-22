@@ -86,11 +86,11 @@ vierten Wiederholung gilt die Liste als „sitzt“.
 | Rätsel | Aufgabe | Stufe 1 → 10 | Runde geschafft, wenn |
 |---|---|---|---|
 | Zahlenreihen | nächste Zahl aus vier wählen | feste Schritte, Abziehen, Malnehmen, zwei Schritte im Wechsel, wachsende Abstände, Summen- und Quadratreihen, ×2/−c im Wechsel, zwei verschachtelte Reihen, ×k+c | 4 von 5 |
-| Muster-Lücke | fehlendes Bild in einem 3×3-Feld wählen | Form, Farbe und Anzahl folgen je einer Regel (überall gleich, je Zeile, je Spalte, oder in jeder Zeile und Spalte alle drei); ab Stufe 5 sechs Antworten, ab Stufe 6 Lücke an beliebiger Stelle | 3 von 4 |
+| Muster-Lücke | fehlendes Bild in einem 3×3-Feld wählen | Form, Farbe und Anzahl folgen je einer Regel (überall gleich, je Zeile, je Spalte, oder in jeder Zeile und Spalte alle drei); ab Stufe 5 sechs Antworten, ab Stufe 6 Lücke an beliebiger Stelle und neun verschiedene Figuren | 3 von 4 |
 | Wer steht wo? | Tiere nach Hinweisen in eine Reihe stellen | 3 → 6 Tiere; Hinweise erst Platz und "direkt links von", dann "neben", "irgendwo links von", ab Stufe 5 Verneinungen, ab 7 "zwischen", ab 8 kein fester Platz mehr | gelöst mit höchstens einem Fehlversuch (nach drei wird aufgelöst) |
 | Wer ist größer? | aus einer Kette von Vergleichen schließen | 3 → 6 Kinder; Fragen nach dem Größten/Kleinsten, ab Stufe 4 Paarvergleich, ab 7 "Wie viele sind größer als …?" | 3 von 4 |
 | Code knacken | geheimen Farbcode erraten | 3 Stellen/3 Farben → 5 Stellen/7 Farben, 7–8 Versuche; ab Stufe 4 Farben doppelt möglich | innerhalb der Versuche geknackt |
-| Mini-Sudoku | Feld ausfüllen | 4×4 mit 10 → 6 Vorgaben (Stufe 1–5), 6×6 mit 22 → 14 Vorgaben (Stufe 6–10) | gelöst mit höchstens einem Fehlversuch |
+| Mini-Sudoku | Feld ausfüllen | 4×4 mit 10 → 6 Vorgaben (Stufe 1–5), 6×6 mit 22 → 14 Vorgaben (Stufe 6–10) | gelöst mit höchstens einem Fehlversuch (volles Feld mit Fehlern; neu geprüft wird erst, wenn alle roten Felder geändert sind) |
 | Stimmt das sicher? | folgt eine Behauptung zwingend aus zwei Sätzen? | 12 Schlussformen mit Quatsch-Wörtern (Blubbs, Zapps …), zuerst mit einer Figur, dann mit ganzen Gruppen | 5 von 6 |
 
 Nach jeder Antwort erscheint die Erklärung (Regel der Reihe, Reihenfolge,
@@ -103,10 +103,12 @@ Jeder Erzeuger ist eine reine Funktion mit eigener Zufallsquelle und wird im
 Selbsttest (`?debug=1`) auf allen zehn Stufen je zwölfmal geprüft:
 
 - **Muster:** Von den angebotenen Bildern erfüllt genau eines die Regeln
-  (`musterFits`).
+  (`musterFits`). Jeder Wert kommt unter den Antworten gleich oft vor, die
+  richtige lässt sich also nicht am Aussehen der Auswahl erraten.
 - **Wer steht wo?:** Alle Anordnungen werden durchprobiert; genau eine
   erfüllt die Hinweise, und kein Hinweis ist überflüssig.
 - **Mini-Sudoku:** Ein Löser zählt die Lösungen; es muss genau eine sein.
+  Dazu muss `sdLogic` das Feld ohne Raten füllen können.
 - **Stimmt das sicher?:** Jede Schlussform wird in allen Welten mit drei
   Dingen durchgerechnet (`formValid`) und muss zur Einstufung passen.
 - **Zahlenreihen, Vergleiche, Code:** Antwort gegen die erzeugende Regel

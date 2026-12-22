@@ -20,3 +20,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Selbsttests (Merken, Denken, Zirkus) und Konsole
         run: node tools/selftest.mjs
+      - name: Alle Spiele durchspielen
+        run: node tools/playtest.mjs
