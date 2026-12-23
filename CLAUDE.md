@@ -19,7 +19,7 @@ zeigen:
 
 - `mzTests` (Merken, 24): Inhalte, Umfang und Runden aller zehn Stufen,
   Merkpalast-Regeln.
-- `dzTests` (Denken, 23): jede Rätselart auf allen zehn Stufen nachgerechnet,
+- `dzTests` (Denken, 27): jede Rätselart auf allen zehn Stufen nachgerechnet,
   genau eine Lösung.
 - `ztTests` (Zirkus, 22): Bereiche, Einstiegsstufe je Bereich,
   Wiederholungsplan 1/3/7/21 Tage, Tagesaufgabe, Spielstand-Migration.
@@ -29,7 +29,12 @@ Chromium; startet `serve.mjs` selbst, Exit 1 bei Testfehler oder
 Konsolenfehler). Dasselbe läuft per GitHub Actions
 (`.github/workflows/selbsttests.yml`) bei jedem Push und PR.
 
-Alle Spiele im Browser durchspielen: `makeRound` umhüllen
+`node tools/playtest.mjs [Fotoordner]` spielt alle 14 Spiele auf vier Stufen und
+zwei Bildschirmgrößen durch (Roboter kennt die Lösung) und prüft Layout,
+Sudoku-Fehlversuche, Löschen und Tageswechsel; läuft ebenfalls in GitHub
+Actions.
+
+Von Hand im Browser: `makeRound` umhüllen
 (`makeRound = (g,l,r) => (window.RR = orig(g,l,r))`), dann einen Roboter je
 Spiel bis `#r-done` klicken lassen (Kacheln per `pointerdown`, sonst
 `click`; bei Kette/Rückwärts/Leuchtweg die Reihenfolge aus `RR`, bei den
@@ -41,7 +46,7 @@ APK bauen über den Wrapper (seit 1.2 mit Brücke `ZkAndroid` für Fotos):
 
 ```powershell
 cd "D:\claude code projects\zirkus"
-.\build.ps1 -VersionName "1.3.2" -VersionCode 6 -Release   # signiert -> dist\zirkus-<v>.apk
+.\build.ps1 -VersionName "1.3.3" -VersionCode 7 -Release   # signiert -> dist\zirkus-<v>.apk
 ```
 
 ## Konventionen
@@ -73,7 +78,7 @@ cd "D:\claude code projects\zirkus"
   geschafft).
 - Kein Tippen von Wörtern außer beim Anlegen von Routen und Listen. Texte
   für Kinder kurz, in Du-Form. Kein `confirm()`/`alert()`, Dialoge über
-  `openModal`.
+  `openModal`. Löschen immer über `twice` (zweiter Tipp nötig).
 - CSS: `.pal` ist die Paletten-Leiste der Rätsel, der Merkpalast-Knopf
   heißt `.palbtn`.
 
@@ -103,3 +108,5 @@ v1.3 (code 4, 2026-12-07): Design 2026 (gemeinsame Grundlage aus Breathe Well 2.
 v1.3.1 (code 5, 2026-12-13): PRs 1–3 zusammengeführt (Doku, CI-Selbsttests per GitHub Actions, Spielstand-Versionsprüfung mit `SCHEMA`/`MIGRATE`). Selbsttests 24/24, 21/21, 22/22, Konsole fehlerfrei. Am 2026-12-14 per adb am Pixel durchgetestet (Profil „Test“): alles lief, bis auf die drei Punkte, die 1.3.2 behebt.
 
 v1.3.2 (code 6, 2026-12-14): Fixes aus dem Gerätetest. (1) Raster bei Mini-Sudoku (`.sd`) und Muster-Lücke (`.mx`) wurde als Flex-Kind von `#p-body` mit `margin: auto` nur so breit wie sein Inhalt und niedriger als seine Zeilen; Tasten lagen über der letzten Reihe. Jetzt `width: 100%; flex-shrink: 0`, dazu `justify-content: safe center`. (2) Erklärungen bei „Stimmt das sicher?“: Platzhalter `{A}` Mehrzahl, `{a}` Einzahl (vorher „jedes Knurze ist ein Quorks“). (3) `distinct()` verhindert doppelte Aufgaben in einer Runde (Zahlenreihen, Muster, Vergleich, Schluss). Selbsttests 24/24, 23/23, 22/22. APK `dist/zirkus-1.3.2.apk`.
+
+v1.3.3 (code 7, 2026-12-22): Durchsicht. Behoben: Sudoku-Zahlendreher zählte als zwei Fehlversuche, Löschen ohne Rückfrage, alte Tagesaufgabe nach Nacht im Hintergrund. Rätsel: Muster-Antworten ausgewogen (`flips` in `makeMuster`), Sudoku per `sdLogic` ohne Raten lösbar, mehr Reihen auf Stufe 4 und 8. Neu `tools/playtest.mjs`. Selbsttests 24/24, 27/27, 22/22. **APK noch nicht gebaut**, am Gerät ungetestet.

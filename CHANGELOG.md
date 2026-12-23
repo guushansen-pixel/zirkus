@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.3 (code 7) – 2026-12-22
+
+- Mini-Sudoku: Zwei vertauschte Zahlen zählen als ein Fehlversuch. Bisher kostete schon das Verbessern des ersten Feldes einen zweiten, die Runde war dann verloren.
+- Mini-Sudoku: Jedes Rätsel ist nachweislich ohne Raten lösbar (auf Stufe 10 war es etwa eins von 300 nicht). Alle Felder sind gleich groß, die Kästchen deutlicher getrennt.
+- Muster-Lücke: Die richtige Antwort ist nicht mehr daran zu erkennen, dass sie den anderen am ähnlichsten sieht. Ab Stufe 6 hängen Form und Farbe nicht mehr fest zusammen. Nach der Antwort steht die Regel da.
+- Zahlenreihen: Stufe 4 und 8 haben 17 und 24 statt je 8 verschiedene Reihen.
+- Löschen von Spielern, Routen, Listen und Fotos braucht einen zweiten Tipp.
+- Bleibt die App über Nacht offen, zeigt sie am Morgen die neue Tagesaufgabe und fällige Wiederholungen.
+- Der Weiter-Knopf rückt nach langen Erklärungen von selbst ins Bild; „1 Fehlgriff“ statt „1 Fehlgriffe“.
+- Neuer Durchspiel-Test `tools/playtest.mjs`, läuft bei jedem Push mit.
+
 ## 1.3.2 (code 6) – 2026-12-14
 
 Fehler aus dem Gerätetest am Pixel:

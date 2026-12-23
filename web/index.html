@@ -105,7 +105,6 @@ button.ok { background: #1E3B2E; border-color: var(--good); } button.err { backg
 .sd { display: grid; gap: 3px; max-width: 340px; margin: 8px auto; }
 .sd button { padding: 0; aspect-ratio: 1; font-size: 22px; font-weight: 400; border-radius: 6px; min-width: 0; }
 .sd button.giv { font-weight: 800; background: #0E1319; } .sd button.sel { border-color: var(--acc); background: #1E3B38; }
-.sd button.br { margin-right: 5px; } .sd button.bb { margin-bottom: 5px; }
 .stm { background: #0E1319; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 17px; line-height: 1.6; }
 /* Zirkus */
 .games button.done { opacity: .55; }
@@ -236,6 +235,7 @@ if (dbLoad.state === 'neuer') saveBlocked = true;   // ältere App über neuerem
 const db = dbLoad.db;
 function save() { if (saveBlocked) { saveOk = false; return; } try { localStorage.setItem(K.db, JSON.stringify(db)); } catch (e) { saveOk = false; } }
 if (dbLoad.state === 'migriert') save();
+function nz(n, ein, viele) { return n + ' ' + (n === 1 ? ein : viele); }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 // Altersgruppen: Einstiegsstufe und Zeitfaktor fuer alles, was von selbst ablaeuft.
@@ -419,14 +419,14 @@ function makeReihe(l, rnd) {
   let t, rule;
   if (l <= 2) { const k = l === 1 ? ri(1, 5) : ri(2, 10), s = ri(1, l === 1 ? 10 : 30); t = gen(6, i => s + k * i); rule = 'immer +' + k; }
   else if (l === 3) { const k = ri(2, 9), s = ri(60, 99); t = gen(6, i => s - k * i); rule = 'immer −' + k; }
-  else if (l === 4) { const k = ri(2, 3), s = ri(1, 4); t = gen(6, i => s * Math.pow(k, i)); rule = 'immer ×' + k; }
+  else if (l === 4) { const k = ri(2, 3), s = ri(1, k === 2 ? 12 : 5); t = gen(6, i => s * Math.pow(k, i)); rule = 'immer ×' + k; }
   else if (l === 5) { const a = ri(1, 5), b = ri(6, 10), s = ri(1, 20); t = gen(6, (i, x) => i ? x[i - 1] + (i % 2 ? a : b) : s); rule = 'abwechselnd +' + a + ' und +' + b; }
   else if (l === 6) { const s = ri(1, 10), d = ri(1, 3); t = gen(6, (i, x) => i ? x[i - 1] + d + i - 1 : s); rule = 'der Abstand wächst jedes Mal um 1 (+' + d + ', +' + (d + 1) + ', +' + (d + 2) + ' …)'; }
   else if (l === 7) {
     if (rnd() < 0.5) { const a = ri(1, 5), b = ri(1, 5); t = gen(6, (i, x) => i === 0 ? a : i === 1 ? b : x[i - 1] + x[i - 2]); rule = 'jede Zahl ist die Summe der beiden davor'; }
     else { const s = ri(1, 4); t = gen(6, i => (s + i) * (s + i)); rule = 'Quadratzahlen (' + s + '·' + s + ', ' + (s + 1) + '·' + (s + 1) + ' …)'; }
   }
-  else if (l === 8) { const c = ri(1, 2), s = ri(3, 6); t = gen(6, (i, x) => i ? (i % 2 ? x[i - 1] * 2 : x[i - 1] - c) : s); rule = 'abwechselnd ×2 und −' + c; }
+  else if (l === 8) { const c = ri(1, 3), s = ri(c + 2, c + 9); t = gen(6, (i, x) => i ? (i % 2 ? x[i - 1] * 2 : x[i - 1] - c) : s); rule = 'abwechselnd ×2 und −' + c; }
   else if (l === 9) { const s1 = ri(1, 9), k1 = ri(2, 5), s2 = ri(20, 40), k2 = ri(2, 6); t = gen(7, i => i % 2 === 0 ? s1 + k1 * (i / 2) : s2 - k2 * ((i - 1) / 2)); rule = 'zwei Reihen im Wechsel: eine immer +' + k1 + ', die andere immer −' + k2; }
   else { const k = ri(2, 3), c = ri(1, 4), s = ri(1, 3); t = gen(6, (i, x) => i ? x[i - 1] * k + c : s); rule = 'immer ×' + k + ' und dann +' + c; }
   const answer = t[t.length - 1], set = [answer]; let guard = 0;
@@ -438,19 +438,26 @@ function makeReihe(l, rnd) {
 const MUSTER_MODES = [null, ['col', 'const', 'const'], ['latin', 'const', 'const'], ['latin', 'row', 'const'], ['latin', 'col', 'const'], ['latin', 'latin', 'const'],
   ['latin', 'latin', 'const'], ['latin', 'row', 'col'], ['latin', 'latin', 'col'], ['latin', 'latin', 'latin'], ['latin', 'latin', 'latin']];
 function makeMuster(l, rnd) {
-  const modes = MUSTER_MODES[l], keys = ['s', 'c', 'n'], fns = modes.map((m, i) => {
-    const perm = shuffle([0, 1, 2], rnd), a = 1 + (l >= 6 ? Math.floor(rnd() * 2) : 0), b = Math.floor(rnd() * 3);
+  // Ab Stufe 6 laufen die ersten beiden 'latin'-Eigenschaften gegeneinander, sonst hingen Form und Farbe fest zusammen (nur drei Figuren im Feld).
+  const modes = MUSTER_MODES[l], keys = ['s', 'c', 'n'], a0 = 1 + Math.floor(rnd() * 2), fns = modes.map((m, i) => {
+    const perm = shuffle([0, 1, 2], rnd), a = l < 6 ? 1 : i === 0 ? a0 : i === 1 ? 3 - a0 : 1 + Math.floor(rnd() * 2), b = Math.floor(rnd() * 3);
     return m === 'const' ? () => perm[0] : m === 'row' ? r => perm[r] : m === 'col' ? (r, c) => perm[c] : (r, c) => perm[(r * a + c + b) % 3];
   });
   const cells = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const o = {}; keys.forEach((k, i) => { o[k] = fns[i](r, c); }); cells.push(o); }
-  const miss = l >= 6 ? Math.floor(rnd() * 9) : 8, right = cells[miss], same = (x, y) => x.s === y.s && x.c === y.c && x.n === y.n;
-  const opts = [right], want = l >= 5 ? 6 : 4; let guard = 0;
-  while (opts.length < want && guard++ < 300) {
-    const o = { s: right.s, c: right.c, n: right.n }, k = keys[Math.floor(rnd() * 3)]; o[k] = (o[k] + 1 + Math.floor(rnd() * 2)) % 3;
-    if (rnd() < 0.3) { const k2 = keys[Math.floor(rnd() * 3)]; o[k2] = (o[k2] + 1) % 3; }
-    if (!opts.some(x => same(x, o))) opts.push(o);
-  }
-  return { cells, miss, modes, opts: shuffle(opts, rnd), right };
+  const miss = l >= 6 ? Math.floor(rnd() * 9) : 8, right = cells[miss];
+  // Falsche Antworten: je Eigenschaft ein falscher Wert, und jeder Wert kommt unter den Antworten gleich oft vor.
+  // Sonst ist die richtige einfach die, die den anderen am ähnlichsten sieht (bis 1.3.2 traf das zu 77–88 %).
+  // imp: schwierigste Regel zuerst; ohne sie und die zweite bleibt immer mehr als eine Antwort übrig.
+  const rank = { const: 0, row: 1, col: 1, latin: 2 }, imp = shuffle([0, 1, 2], rnd).sort((a, b) => rank[modes[b]] - rank[modes[a]]);
+  const alt = {}; keys.forEach(k => { alt[k] = (right[k] + 1 + Math.floor(rnd() * 2)) % 3; });
+  const flips = l >= 5 ? [[], [0], [1], [0, 2], [1, 2], [0, 1, 2]] : [[], [0], [1], [0, 1]];
+  const opts = flips.map(f => { const o = { s: right.s, c: right.c, n: right.n }; f.forEach(i => { const k = keys[imp[i]]; o[k] = alt[k]; }); return o; });
+  return { cells, miss, modes, opts: shuffle(opts, rnd), right: opts[0] };
+}
+/** Regeln eines Musters in Worten; was überall gleich ist, bleibt weg. */
+function musterWhy(M) {
+  const T = { row: 'in jeder Zeile gleich', col: 'in jeder Spalte gleich', latin: 'in jeder Zeile und Spalte alle drei' };
+  return ['Form', 'Farbe', 'Anzahl'].map((n, i) => T[M.modes[i]] ? n + ': ' + T[M.modes[i]] : '').filter(Boolean).join('<br>');
 }
 // Passt die Zelle x an die Stelle miss? (fuer den Selbsttest: genau eine Auswahl darf passen)
 function musterFits(M, x) {
@@ -548,7 +555,19 @@ function sdCount(g, d, limit, order) {
   return cnt;
 }
 function sdSolve(g, d, rnd) { const i = g.indexOf(0); if (i < 0) return true; for (const v of shuffle(range(d.n).map(x => x + 1), rnd)) { if (!sdCan(g, d, i, v)) continue; g[i] = v; if (sdSolve(g, d, rnd)) return true; g[i] = 0; } return false; }
-function makeSudoku(l, rnd) {
+/** Ohne Raten lösbar? Setzt nur, was sicher ist: ein Feld mit einer Möglichkeit oder ein Zeichen mit einem Platz in Zeile, Spalte oder Kästchen. */
+function sdLogic(puz, d) {
+  const g = puz.slice(), n = d.n, box = i => Math.floor(Math.floor(i / n) / d.bh) * n + Math.floor(i % n / d.bw);
+  const units = [i => Math.floor(i / n), i => i % n, box].reduce((a, f) => a.concat(range(n).map(u => range(n * n).filter(i => f(i) === (f === box ? Math.floor(u / (n / d.bw)) * n + u % (n / d.bw) : u)))), []);
+  for (let again = true; again;) {
+    again = false;
+    g.forEach((v, i) => { if (v) return; const c = range(n).filter(x => sdCan(g, d, i, x + 1)); if (c.length === 1) { g[i] = c[0] + 1; again = true; } });
+    units.forEach(u => range(n).forEach(x => { if (u.some(i => g[i] === x + 1)) return; const c = u.filter(i => !g[i] && sdCan(g, d, i, x + 1)); if (c.length === 1) { g[c[0]] = x + 1; again = true; } }));
+  }
+  return g.indexOf(0) < 0;
+}
+function makeSudoku(l, rnd) { for (;;) { const R = sdTry(l, rnd); if (sdLogic(R.puz, R.d)) return R; } }   // Stufe 10: 1 von 300 fällt durch
+function sdTry(l, rnd) {
   const d = sdDims(l), sol = new Array(d.n * d.n).fill(0); sdSolve(sol, d, rnd);
   const puz = sol.slice(); let givens = puz.length;
   for (const i of shuffle(range(puz.length), rnd)) { if (givens <= SD_GIVEN[l]) break; const v = puz[i]; puz[i] = 0; if (sdCount(puz.slice(), d, 2) === 1) givens--; else puz[i] = v; }
@@ -612,6 +631,7 @@ function quiz(qs, done) {
       const o = q.opts[+b.dataset.k]; if (o.ok) { right++; beep(660, 0.06); } else beep(200, 0.15);
       $('p-body').querySelectorAll('[data-k]').forEach(x => { if (q.opts[+x.dataset.k].ok) x.classList.add('ok'); }); if (!o.ok) b.classList.add('err');
       $('q-after').innerHTML = (q.why ? '<div class="why">' + q.why + '</div>' : '') + '<button class="primary block" id="q-next">' + (i < qs.length - 1 ? 'Weiter' : 'Auswertung') + '</button>';
+      $('q-next').scrollIntoView({ block: 'nearest' });
       $('q-next').onclick = () => { i++; if (i < qs.length) show(); else done(right); };
     });
   };
@@ -694,7 +714,7 @@ const GAMES = {
       const cards = R.items.map((x, i) => '<div class="emo">' + x[0] + '</div><div class="word">' + esc(x[1]) + '</div>' +
         (i ? '<div class="tip">Verbinde mit ' + R.items[i - 1][0] + ' ' + esc(R.items[i - 1][1]) + ':<br>' + tip(i) + '</div>' : '<div class="tip">Damit fängt deine Geschichte an.</div>'));
       memorize(cards, () => orderRecall('Tippe die Dinge in der Reihenfolge deiner Geschichte an', shuffle(R.items.concat(R.extra), Math.random), R.items, errors =>
-        finishRound(PASS.kette(R.items.length, errors), R.items.length + ' Dinge, ' + errors + ' Fehlgriffe', R.items.map(x => x[0]).join(' → '))));
+        finishRound(PASS.kette(R.items.length, errors), R.items.length + ' Dinge, ' + nz(errors, 'Fehlgriff', 'Fehlgriffe'), R.items.map(x => x[0]).join(' → '))));
     } },
   zahlen: { name: 'Zahlen-Bilder', icon: '🔢', kind: 't',
     kurz: 'Zahlen merken, indem jede Ziffer ein Bild wird.',
@@ -743,7 +763,7 @@ const GAMES = {
       const p = prof();
       autoSeq(R.items.map(x => '<div class="emo">' + x[0] + '</div><div class="word">' + esc(x[1]) + '</div>'), Math.round(900 * AGES[p.age].t), () =>
         orderRecall('Rückwärts antippen: das Letzte zuerst', shuffle(R.items, Math.random), R.items.slice().reverse(), errors =>
-          finishRound(PASS.rueck(R.items.length, errors), R.items.length + ' Dinge, ' + errors + ' Fehlgriffe', R.items.slice().reverse().map(x => x[0]).join(' → '))));
+          finishRound(PASS.rueck(R.items.length, errors), R.items.length + ' Dinge, ' + nz(errors, 'Fehlgriff', 'Fehlgriffe'), R.items.slice().reverse().map(x => x[0]).join(' → '))));
     } },
   anders: { name: 'Was ist anders?', icon: '🕵️', kind: 'a',
     kurz: 'Ein Bild kurz ansehen. Dann wurde heimlich ein Feld getauscht.',
@@ -784,7 +804,7 @@ const GAMES = {
             const b = e.target.closest('button'); if (!b || next >= R.path.length) return; e.preventDefault();
             if (+b.dataset.i !== R.path[next]) { errors++; b.classList.add('err'); setTimeout(() => b.classList.remove('err'), 300); beep(200, 0.12); return; }
             b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 250); next++; beep(500 + next * 40, 0.05);
-            if (next >= R.path.length) later(400, () => finishRound(PASS.weg(R.path.length, errors), R.path.length + ' Felder, ' + errors + ' Fehlgriffe', ''));
+            if (next >= R.path.length) later(400, () => finishRound(PASS.weg(R.path.length, errors), R.path.length + ' Felder, ' + nz(errors, 'Fehlgriff', 'Fehlgriffe'), ''));
           });
           return;
         }
@@ -806,7 +826,7 @@ const GAMES = {
     e: 'Wie in Matrizentests: Form, Farbe und Anzahl folgen je einer eigenen Regel über Zeilen und Spalten. Prüfe die Eigenschaften einzeln nacheinander, nicht alle auf einmal.',
     run(_, l) {
       const qs = distinct(4, () => makeMuster(l, Math.random), M => JSON.stringify(M.cells)).map(M => {
-        return { html: '<div class="mx">' + M.cells.map((c, i) => i === M.miss ? '<div class="miss">?</div>' : '<div>' + fig(c) + '</div>').join('') + '</div>', opts: M.opts.map(o => ({ html: fig(o), ok: o === M.right })) }; });
+        return { html: '<div class="mx">' + M.cells.map((c, i) => i === M.miss ? '<div class="miss">?</div>' : '<div>' + fig(c) + '</div>').join('') + '</div>', opts: M.opts.map(o => ({ html: fig(o), ok: o === M.right })), why: musterWhy(M) }; });
       quiz(qs, right => finishRound(right >= 3, right + ' von 4 richtig', ''));
     } },
   platz: { name: 'Wer steht wo?', icon: '🐾', kurz: 'Stell die Tiere nach den Hinweisen in die richtige Reihenfolge.',
@@ -867,19 +887,21 @@ const GAMES = {
     run(_, l) {
       const R = makeSudoku(l, Math.random), d = R.d, g = R.puz.slice(), sym = isKid(prof()) && d.n === 4 ? ['', '🍎', '🍌', '🍇', '🍓'] : ['', 1, 2, 3, 4, 5, 6];
       let sel = g.indexOf(0), wrong = [], fails = 0;
+      const track = (n, b, w) => range(n / b).map(() => 'repeat(' + b + ',' + w + ')').join(' 5px ');   // schmale Lücke zwischen den Kästchen
       const draw = () => {
-        body('<div class="sd" style="grid-template-columns:repeat(' + d.n + ',1fr)">' + g.map((v, i) => { const r = Math.floor(i / d.n), c = i % d.n;
-          return '<button data-i="' + i + '" class="' + (R.puz[i] ? 'giv' : '') + (i === sel ? ' sel' : '') + (wrong.indexOf(i) >= 0 ? ' err' : '') + ((c + 1) % d.bw === 0 && c < d.n - 1 ? ' br' : '') + ((r + 1) % d.bh === 0 && r < d.n - 1 ? ' bb' : '') + '">' + sym[v] + '</button>'; }).join('') + '</div>' +
+        body('<div class="sd" style="grid-template-columns:' + track(d.n, d.bw, '1fr') + ';grid-template-rows:' + track(d.n, d.bh, 'auto') + '">' + g.map((v, i) => { const r = Math.floor(i / d.n), c = i % d.n;
+          return '<button data-i="' + i + '" class="' + (R.puz[i] ? 'giv' : '') + (i === sel ? ' sel' : '') + (wrong.indexOf(i) >= 0 ? ' err' : '') + '" style="grid-area:' + (r + 1 + Math.floor(r / d.bh)) + '/' + (c + 1 + Math.floor(c / d.bw)) + '">' + sym[v] + '</button>'; }).join('') + '</div>' +
           '<div class="pal">' + range(d.n).map(v => '<button data-v="' + (v + 1) + '">' + sym[v + 1] + '</button>').join('') + '<button data-v="0">⌫</button></div>' +
           '<div class="prog" style="margin-top:8px">' + (wrong.length ? 'Die roten Felder stimmen nicht.' : 'Feld antippen, dann Zeichen wählen') + '</div><button class="ghost block small" id="sd-give">Aufgeben und Lösung zeigen</button>');
         $('p-body').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!R.puz[i]) { sel = i; draw(); } });
         $('p-body').querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
           if (sel < 0 || R.puz[sel]) return; g[sel] = +b.dataset.v; wrong = wrong.filter(x => x !== sel);
-          if (g.indexOf(0) < 0) {
+          // Solange noch rote Felder offen sind, nicht neu prüfen: sonst kostet ein Zahlendreher (zwei Felder) zwei Fehlversuche.
+          if (g.indexOf(0) < 0 && !wrong.length) {
             wrong = g.map((v, i) => v !== R.sol[i] ? i : -1).filter(i => i >= 0);
             if (!wrong.length) { finishRound(fails <= 1, fails ? 'Gelöst mit ' + fails + ' Fehlversuch' + (fails > 1 ? 'en' : '') : 'Fehlerfrei gelöst', ''); return; }
             fails++; beep(200, 0.15);
-          } else { const nx = g.indexOf(0, sel + 1); sel = nx >= 0 ? nx : g.indexOf(0); }
+          } else { const nx = g.indexOf(0, sel + 1); sel = nx >= 0 ? nx : g.indexOf(0); if (sel < 0) sel = wrong[0]; }
           draw();
         });
         $('sd-give').onclick = () => finishRound(false, 'Aufgegeben', 'Lösung:<br>' + range(d.n).map(r => R.sol.slice(r * d.n, r * d.n + d.n).map(v => sym[v]).join(' ')).join('<br>'));
@@ -949,6 +971,11 @@ function openModal(html, init) { $('modal-in').innerHTML = html; $('modal').hidd
 let modalLock = false;
 function closeModal() { $('modal').hidden = true; modalLock = false; }
 $('modal').onclick = e => { if (e.target === $('modal') && db.profiles.length && !modalLock) closeModal(); };
+/** Löschen erst beim zweiten Tipp (Kinder tippen schnell, zurückholen geht nicht). */
+function twice(btn, fn) {
+  const txt = btn.textContent; let armed = false;
+  btn.onclick = () => { if (armed) { fn(); return; } armed = true; btn.textContent = 'Wirklich?'; setTimeout(() => { armed = false; btn.textContent = txt; }, 4000); };
+}
 function profileDialog(p) {
   const neu = !p; let age = p ? p.age : 'k2';
   const draw = name => openModal('<h3>' + (neu ? 'Neuer Spieler' : 'Spieler ändern') + '</h3><label class="f" style="margin-top:0">Name</label><input type="text" id="f-name" maxlength="16" value="' + esc(name) + '">' +
@@ -957,7 +984,7 @@ function profileDialog(p) {
     '<div id="f-msg" class="small bad"></div><div class="btns">' + (!neu && db.profiles.length > 1 ? '<button class="ghost bad" id="f-del">Löschen</button>' : '') + (db.profiles.length ? '<button class="ghost" id="f-x">Abbrechen</button>' : '') + '<button class="primary" id="f-ok">Speichern</button></div>', () => {
     $('modal-in').querySelectorAll('[data-age]').forEach(b => b.onclick = () => { age = b.dataset.age; draw($('f-name').value); });
     if ($('f-x')) $('f-x').onclick = closeModal;
-    if ($('f-del')) $('f-del').onclick = () => { db.profiles = db.profiles.filter(x => x !== p); db.cur = db.profiles[0].id; save(); closeModal(); render('home'); };
+    if ($('f-del')) twice($('f-del'), () => { db.profiles = db.profiles.filter(x => x !== p); db.cur = db.profiles[0].id; save(); phGc(); closeModal(); render('home'); });
     $('f-ok').onclick = () => {
       const n = $('f-name').value.trim(); if (!n) { $('f-msg').textContent = 'Bitte einen Namen eingeben.'; return; }
       if (neu) { const np = { id: 'p' + Date.now().toString(36), name: n, age, levels: {}, stats: {}, stars: 0 }; db.profiles.push(np); db.cur = np.id; } else { p.name = n; p.age = age; }
@@ -1010,7 +1037,7 @@ VIEWS.merken = () => {
   const cards = kind => '<div class="games">' + ORDER_M.filter(g => GAMES[g].kind === kind).map(g => gameBtn(p, g)).join('') + '</div>';
   let h = '<div class="card"><h2>Merktechniken: verrückte Bilder im Kopf</h2>' + cards('t') + '</div><div class="card"><h2>Schräge Merkaufgaben</h2>' + cards('a') + '</div>';
   h += '<div class="card"><h2>Dein Merkpalast</h2><button class="palbtn" id="h-pal"><span class="ic">🏛️</span><span>Eigene Route bauen und echte Listen lernen<span class="sub" style="display:block">' +
-    ((p.palaces || []).length || (p.lists || []).length ? (p.palaces || []).length + ' Routen · ' + (p.lists || []).length + ' Listen' : 'Deine Wohnung, dein Schulweg, deine Einkaufsliste') + '</span></span></button></div>';
+    ((p.palaces || []).length || (p.lists || []).length ? nz((p.palaces || []).length, 'Route', 'Routen') + ' · ' + nz((p.lists || []).length, 'Liste', 'Listen') : 'Deine Wohnung, dein Schulweg, deine Einkaufsliste') + '</span></span></button></div>';
   view.innerHTML = h; bindGames(); $('h-pal').onclick = () => { location.hash = 'palast'; };
 };
 VIEWS.denken = () => {
@@ -1025,11 +1052,13 @@ VIEWS.info = () => {
     '<div class="card"><h2>Denken: die Rätsel</h2><ul class="small">' + ORDER_D.map(g => '<li><b>' + GAMES[g].name + ':</b> ' + GAMES[g].kurz + '</li>').join('') + '</ul><div class="small">Kein Rätsel ist vorgefertigt. Das Handy rechnet vor dem Stellen nach, dass es genau eine Lösung gibt. Raten ist nie nötig.</div></div>' +
     '<div class="card"><h2>Stufen, Sterne, Tagesaufgabe</h2><div class="small">Jedes Spiel hat zehn Stufen. Klappt eine Runde, geht es eine Stufe höher, sonst eine zurück. Für jede geschaffte Runde gibt es Sterne in Höhe der Stufe. Das Alter legt nur den Einstieg fest. Jeden Tag schlägt der Zirkus drei Spiele aus beiden Bereichen vor; wer alle drei spielt, bekommt ' + DAILY.bonus + ' Sterne extra.</div></div>' +
     '<div class="card"><h2>Ehrlich eingeordnet</h2><div class="small">Die Merktechniken funktionieren nachweislich, wenn man sie anwendet. Die Merkaufgaben und Rätsel machen vor allem in genau diesen Aufgaben besser und üben, geduldig Schritt für Schritt zu schließen. Ein allgemein „stärkeres Gedächtnis“ oder „mehr Intelligenz“ ist nicht belegt.</div></div>' +
-    '<div class="muted small">Zirkus v1.3.2 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
+    '<div class="muted small">Zirkus v1.3.3 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
 };
 const TITLES = { info: 'So funktioniert es', palast: 'Dein Merkpalast', merken: '🧠 Merken', denken: '💡 Denken' };
+let shown = { name: 'home', day: '' };
 function render(name) {
   if (!VIEWS[name]) name = 'home';
+  shown = { name, day: dayKey(Date.now()) };
   $('title').textContent = TITLES[name] || 'Zirkus'; $('back').style.visibility = name === 'home' ? 'hidden' : 'visible';
   VIEWS[name](); window.scrollTo(0, 0);
 }
@@ -1042,6 +1071,10 @@ function route() {
 }
 $('back').onclick = () => history.back();
 window.addEventListener('hashchange', route);
+// App blieb über Nacht offen: Tagesaufgabe und fällige Wiederholungen auf den neuen Tag bringen.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !G.active && $('modal').hidden && shown.name !== 'fotoroute' && shown.day !== dayKey(Date.now())) render(shown.name);
+});
 const PV = { route: null, list: null, part: 0 };
 function palastDialog(kind, o) {
   const p = prof(), neu = !o, R = kind === 'r', arr = R ? p.palaces : p.lists;
@@ -1055,7 +1088,7 @@ function palastDialog(kind, o) {
     '<div id="f-msg" class="small bad"></div><div class="btns">' + (neu ? '' : '<button class="ghost bad" id="f-del">Löschen</button>') + '<button class="ghost" id="f-x">Abbrechen</button><button class="primary" id="f-ok">Speichern</button></div>', () => {
     $('f-x').onclick = closeModal;
     if ($('f-tpl')) $('f-tpl').onclick = () => { $('f-lines').value = VORLAGE.join('\n'); $('f-msg').textContent = ''; if (!$('f-name').value.trim()) $('f-name').value = 'Meine Wohnung'; };
-    if ($('f-del')) $('f-del').onclick = () => { arr.splice(arr.indexOf(o), 1); save(); closeModal(); render('palast'); };
+    if ($('f-del')) twice($('f-del'), () => { arr.splice(arr.indexOf(o), 1); save(); closeModal(); render('palast'); });
     $('f-ok').onclick = () => {
       const n = $('f-name').value.trim(), lines = parseLines($('f-lines').value);
       if (!n) { $('f-msg').textContent = 'Bitte einen Namen eingeben.'; return; }
@@ -1138,6 +1171,7 @@ function pickPhoto(camera, done) {
     N.photoPick(!!camera); return;
   }
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (camera) inp.setAttribute('capture', 'environment');
+  inp.oncancel = () => done(null, '');
   inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => shrinkImg(rd.result, 1024, u => done(u, u ? '' : 'Bild nicht lesbar')); rd.readAsDataURL(f); };
   inp.click();
 }
@@ -1172,7 +1206,7 @@ VIEWS.fotoroute = () => {
       ph.pts.map((pt, i) => '<i style="left:' + (pt.x * 100).toFixed(1) + '%;top:' + (pt.y * 100).toFixed(1) + '%">' + (off + i + 1) + '</i>').join('') + '</div>' +
       '<div class="row" style="margin-top:6px"><span class="muted small grow">Tippe auf die Orte in Reihenfolge.</span><button class="ghost bad" id="fr-delph">Foto entfernen</button></div>';
   }
-  h += '</div><div class="card"><div class="small">' + n + ' Orte' + (n < PAL.min ? ' – mindestens ' + PAL.min : n >= PAL.max ? ' – mehr gehen nicht' : '') + '</div><div class="small bad" id="fr-msg">' + esc(frMsg) + '</div>' +
+  h += '</div><div class="card"><div class="small">' + nz(n, 'Ort', 'Orte') + (n < PAL.min ? ' – mindestens ' + PAL.min : n >= PAL.max ? ' – mehr gehen nicht' : '') + '</div><div class="small bad" id="fr-msg">' + esc(frMsg) + '</div>' +
     '<div class="btns">' + (FR.orig ? '<button class="ghost bad" id="fr-del">Löschen</button>' : '') + '<button class="ghost" id="fr-x">Abbrechen</button><button class="primary" id="fr-ok">Speichern</button></div></div>';
   view.innerHTML = h; frMsg = '';
   const redraw = () => { frSave(); VIEWS.fotoroute(); };
@@ -1190,7 +1224,7 @@ VIEWS.fotoroute = () => {
     });
   };
   $('fr-cam').onclick = () => add(true); $('fr-gal').onclick = () => add(false);
-  if ($('fr-delph')) $('fr-delph').onclick = () => { d.photos.splice(FR.k, 1); FR.k = Math.max(0, FR.k - 1); redraw(); };
+  if ($('fr-delph')) twice($('fr-delph'), () => { d.photos.splice(FR.k, 1); FR.k = Math.max(0, FR.k - 1); redraw(); });
   const img = $('fr-img');
   if (img && img.querySelector('img')) img.onclick = e => {
     const rc = img.querySelector('img').getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width, y = (e.clientY - rc.top) / rc.height;
@@ -1201,7 +1235,7 @@ VIEWS.fotoroute = () => {
     redraw();
   };
   $('fr-x').onclick = () => { frEnd(); phGc(); frLeave(); };
-  if ($('fr-del')) $('fr-del').onclick = () => { p.palaces = p.palaces.filter(x => x.id !== FR.orig); frEnd(); save(); phGc(); frLeave(); };
+  if ($('fr-del')) twice($('fr-del'), () => { p.palaces = p.palaces.filter(x => x.id !== FR.orig); frEnd(); save(); phGc(); frLeave(); });
   $('fr-ok').onclick = () => {
     const name = d.name.trim(), photos = d.photos.filter(x => x.pts.length);
     if (!name) { frMsg = 'Bitte der Route einen Namen geben.'; VIEWS.fotoroute(); return; }
@@ -1283,6 +1317,8 @@ function dzTests() {
 
   let bad = all10(l => { const R = makeReihe(l, rnd); return R.opts.length === 4 && uniq(R.opts) && R.opts.indexOf(R.answer) >= 0 && R.terms.length >= 5 && R.terms.every(Number.isInteger) && Number.isInteger(R.answer) || JSON.stringify(R); });
   t('Zahlenreihen: vier verschiedene Antworten, die richtige dabei', !bad.length, bad[0]);
+  bad = []; for (let l = 1; l <= 10; l++) { const n = new Set(range(400).map(() => makeReihe(l, rnd).terms.join())).size; if (n < 15) bad.push('Stufe ' + l + ': nur ' + n); }
+  t('Zahlenreihen: auf jeder Stufe mindestens 15 verschiedene', !bad.length, bad[0]);
   const r1 = makeReihe(1, rnd), d1 = r1.terms[1] - r1.terms[0]; t('Zahlenreihe Stufe 1: feste Schritte', r1.terms.every((v, i) => !i || v - r1.terms[i - 1] === d1) && r1.answer === r1.terms[4] + d1);
   const r4 = makeReihe(4, rnd), q4 = r4.terms[1] / r4.terms[0]; t('Zahlenreihe Stufe 4: fester Faktor', r4.terms.every((v, i) => !i || v / r4.terms[i - 1] === q4) && r4.answer === r4.terms[4] * q4);
   const r6 = makeReihe(6, rnd), df = r6.terms.map((v, i) => i ? v - r6.terms[i - 1] : 0).slice(1); t('Zahlenreihe Stufe 6: Abstand wächst um 1', df.every((v, i) => !i || v === df[i - 1] + 1) && r6.answer === r6.terms[4] + df[3] + 1);
@@ -1290,6 +1326,10 @@ function dzTests() {
   bad = all10(l => { const M = makeMuster(l, rnd), fits = M.opts.filter(o => musterFits(M, o)); const same = (x, y) => x.s === y.s && x.c === y.c && x.n === y.n;
     return M.opts.length === (l >= 5 ? 6 : 4) && fits.length === 1 && fits[0] === M.right && M.opts.every((o, i) => M.opts.every((p, j) => i === j || !same(o, p))) || 'passend: ' + fits.length; });
   t('Muster: genau eine Auswahl passt, und zwar die richtige', !bad.length, bad[0]);
+  bad = all10(l => { const M = makeMuster(l, rnd); return ['s', 'c', 'n'].every(k => { const m = M.opts.filter(o => o[k] === M.right[k]).length; return m === M.opts.length || m === M.opts.length / 2; }) || 'Übergewicht'; });
+  t('Muster: die richtige Antwort ist nicht an der Häufigkeit zu erkennen', !bad.length, bad[0]);
+  bad = all10(l => { const M = makeMuster(l, rnd), n = new Set(M.cells.map(c => '' + c.s + c.c + c.n)).size; return l < 6 || n === 9 || 'nur ' + n + ' Figuren'; });
+  t('Muster: ab Stufe 6 neun verschiedene Figuren', !bad.length, bad[0]);
 
   bad = all10(l => { const R = makePlatz(l, rnd), s = solutions(R.n, R.clues), types = platzTypes(l);
     return R.n === PLATZ_N[l] && s.length === 1 && s[0].join() === R.sol.join() && R.clues.every(c => types.indexOf(c.t) >= 0) && R.clues.filter(c => c.t === 'pos').length <= platzMaxPos(l) && uniq(R.animals) || 'Lösungen: ' + s.length; });
@@ -1333,6 +1373,9 @@ function dzTests() {
   bad = []; for (let l = 1; l <= 10; l++) for (let k = 0; k < 3; k++) { const R = makeSudoku(l, rnd), giv = R.puz.filter(Boolean).length;
     if (!(R.sol.indexOf(0) < 0 && sdOk(R.sol.slice(), R.d) && sdCount(R.puz.slice(), R.d, 2) === 1 && R.puz.every((v, i) => !v || v === R.sol[i]) && giv >= SD_GIVEN[l] && giv < R.sol.length)) bad.push('Stufe ' + l + ', vorgegeben ' + giv); }
   t('Mini-Sudoku: gültige Lösung, genau eine, auf allen Stufen', !bad.length, bad[0]);
+  const sdHart = [1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  bad = []; for (let l = 1; l <= 10; l++) for (let k = 0; k < 40; k++) { const R = makeSudoku(l, rnd); if (!sdLogic(R.puz, R.d)) bad.push('Stufe ' + l); }
+  t('Mini-Sudoku: ohne Raten lösbar', !bad.length && !sdLogic(sdHart, sdDims(1)), bad[0]);
   t('Mini-Sudoku: Größe nach Stufe', sdDims(5).n === 4 && sdDims(6).n === 6 && sdDims(6).bw === 3);
 
   t('Schlussfolgern: jede Form ist richtig als zwingend oder nicht eingestuft', FORMEN.every(f => formValid(f) === f.valid), FORMEN.map((f, i) => formValid(f) === f.valid ? '' : i).join(''));
