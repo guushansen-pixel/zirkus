@@ -34,6 +34,13 @@ zwei Bildschirmgrößen durch (Roboter kennt die Lösung) und prüft Layout,
 Sudoku-Fehlversuche, Löschen und Tageswechsel; läuft ebenfalls in GitHub
 Actions.
 
+Gerätetest: `.\build.ps1` (Testversion), dann aus `..\apk-builder`
+`node tools\pixel.mjs test out\Zirkus-debug-<Stempel>.apk ..\zirkus\tools\geraetetest.mjs --shots <Ordner>`.
+Prüft Tastatur, Statusleiste, Zurück-Geste, alle Spiele auf Stufe 1 und 10 und den
+Spielstand nach Neustart; eigene Daten, die Profile der Kinder bleiben unberührt.
+Ohne Handy: `pixel.mjs pc http://localhost:8260/web/ ...`. Der Roboter für beide
+Durchspiel-Tests liegt in `tools/robot.mjs`.
+
 Von Hand im Browser: `makeRound` umhüllen
 (`makeRound = (g,l,r) => (window.RR = orig(g,l,r))`), dann einen Roboter je
 Spiel bis `#r-done` klicken lassen (Kacheln per `pointerdown`, sonst
