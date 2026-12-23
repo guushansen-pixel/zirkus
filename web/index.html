@@ -149,9 +149,12 @@ textarea, input[type=text], input[type=number] { background: var(--field); borde
 .tiles button.ok, button.ok { background: rgba(91,209,154,0.20); box-shadow: inset 0 0 0 2px var(--good); }
 .tiles button.err, button.err { background: rgba(240,138,122,0.18); box-shadow: inset 0 0 0 2px var(--bad); }
 .pal button.sel, .sd button.sel { background: rgba(242,123,189,0.20); box-shadow: inset 0 0 0 2px var(--acc); }
+/* rot UND ausgewählt: rot bleibt erkennbar (Gerätetest 1.3.3) */
+.sd button.err { color: var(--bad); }
+.sd button.sel.err { background: rgba(240,138,122,0.32); box-shadow: inset 0 0 0 2px var(--bad), 0 0 0 2px var(--acc); }
 .digits div, .sol, .why, .stm, .mx div, .sd button.giv { background: var(--field); }
 .mx div { border: none; }
-.hist div { border-top-color: rgba(255,255,255,0.06); }
+.hist div { border-top-color: rgba(255,255,255,0.06); white-space: nowrap; }
 .palbtn .sub { white-space: normal; }
 </style>
 </head>
@@ -867,7 +870,7 @@ const GAMES = {
       const pegs = a => a.map(c => FARBEN[c]).join('');
       const draw = () => {
         body('<div class="prog">' + R.pegs + ' Stellen · ' + R.colors + ' Farben' + (l >= 4 ? ' · doppelt möglich' : ' · jede Farbe höchstens einmal') + ' · Versuch ' + (hist.length + 1) + ' von ' + R.tries + '</div>' +
-          '<div class="hist">' + hist.map(h => '<div>' + pegs(h.g) + '<span>' + h.f.exact + ' richtig · ' + h.f.color + ' falscher Platz</span></div>').join('') + '</div>' +
+          '<div class="hist">' + hist.map(h => '<div>' + pegs(h.g) + '<span>' + h.f.exact + ' richtig · ' + h.f.color + ' woanders</span></div>').join('') + '</div>' +
           '<div class="seq" id="cd-g">' + range(R.pegs).map(i => guess[i] !== undefined ? FARBEN[guess[i]] : '▫️').join(' ') + '</div>' +
           '<div class="pal">' + range(R.colors).map(c => '<button data-c="' + c + '">' + FARBEN[c] + '</button>').join('') + '<button data-c="-1">⌫</button></div>' +
           '<button class="primary block" id="cd-ok"' + (guess.length < R.pegs ? ' disabled' : '') + '>Prüfen</button>');
@@ -892,7 +895,7 @@ const GAMES = {
         body('<div class="sd" style="grid-template-columns:' + track(d.n, d.bw, '1fr') + ';grid-template-rows:' + track(d.n, d.bh, 'auto') + '">' + g.map((v, i) => { const r = Math.floor(i / d.n), c = i % d.n;
           return '<button data-i="' + i + '" class="' + (R.puz[i] ? 'giv' : '') + (i === sel ? ' sel' : '') + (wrong.indexOf(i) >= 0 ? ' err' : '') + '" style="grid-area:' + (r + 1 + Math.floor(r / d.bh)) + '/' + (c + 1 + Math.floor(c / d.bw)) + '">' + sym[v] + '</button>'; }).join('') + '</div>' +
           '<div class="pal">' + range(d.n).map(v => '<button data-v="' + (v + 1) + '">' + sym[v + 1] + '</button>').join('') + '<button data-v="0">⌫</button></div>' +
-          '<div class="prog" style="margin-top:8px">' + (wrong.length ? 'Die roten Felder stimmen nicht.' : 'Feld antippen, dann Zeichen wählen') + '</div><button class="ghost block small" id="sd-give">Aufgeben und Lösung zeigen</button>');
+          '<div class="prog" style="margin-top:8px">' + (wrong.length ? (wrong.length === 1 ? 'Das rote Feld stimmt noch nicht.' : 'Die roten Felder stimmen nicht.') : 'Feld antippen, dann Zeichen wählen') + '</div><button class="ghost block small" id="sd-give">Aufgeben und Lösung zeigen</button>');
         $('p-body').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!R.puz[i]) { sel = i; draw(); } });
         $('p-body').querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
           if (sel < 0 || R.puz[sel]) return; g[sel] = +b.dataset.v; wrong = wrong.filter(x => x !== sel);
@@ -1052,7 +1055,7 @@ VIEWS.info = () => {
     '<div class="card"><h2>Denken: die Rätsel</h2><ul class="small">' + ORDER_D.map(g => '<li><b>' + GAMES[g].name + ':</b> ' + GAMES[g].kurz + '</li>').join('') + '</ul><div class="small">Kein Rätsel ist vorgefertigt. Das Handy rechnet vor dem Stellen nach, dass es genau eine Lösung gibt. Raten ist nie nötig.</div></div>' +
     '<div class="card"><h2>Stufen, Sterne, Tagesaufgabe</h2><div class="small">Jedes Spiel hat zehn Stufen. Klappt eine Runde, geht es eine Stufe höher, sonst eine zurück. Für jede geschaffte Runde gibt es Sterne in Höhe der Stufe. Das Alter legt nur den Einstieg fest. Jeden Tag schlägt der Zirkus drei Spiele aus beiden Bereichen vor; wer alle drei spielt, bekommt ' + DAILY.bonus + ' Sterne extra.</div></div>' +
     '<div class="card"><h2>Ehrlich eingeordnet</h2><div class="small">Die Merktechniken funktionieren nachweislich, wenn man sie anwendet. Die Merkaufgaben und Rätsel machen vor allem in genau diesen Aufgaben besser und üben, geduldig Schritt für Schritt zu schließen. Ein allgemein „stärkeres Gedächtnis“ oder „mehr Intelligenz“ ist nicht belegt.</div></div>' +
-    '<div class="muted small">Zirkus v1.3.3 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
+    '<div class="muted small">Zirkus v1.3.4 · aus Merkzirkus 1.1 und Denkzirkus 1.0</div>';
 };
 const TITLES = { info: 'So funktioniert es', palast: 'Dein Merkpalast', merken: '🧠 Merken', denken: '💡 Denken' };
 let shown = { name: 'home', day: '' };
@@ -1070,6 +1073,8 @@ function route() {
   render(h);
 }
 $('back').onclick = () => history.back();
+// render() springt selbst nach oben; sonst stellt der Browser nach Zurück die alte Scrollhöhe wieder her.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', route);
 // App blieb über Nacht offen: Tagesaufgabe und fällige Wiederholungen auf den neuen Tag bringen.
 document.addEventListener('visibilitychange', () => {
@@ -1121,7 +1126,7 @@ VIEWS.palast = () => {
   }
   h += '</div>';
   const rows = (arr, attr, unit, key) => '<div class="lst">' + arr.map(x => '<button ' + attr + '="' + x.id + '"><b>' + (x.photos ? '📷 ' : '') + esc(x.name) + '</b><span class="sub">' + x[key].length + ' ' + unit + ' · ändern</span></button>').join('') + '</div>';
-  h += '<div class="card"><h2>Deine Routen</h2>' + (p.palaces.length ? rows(p.palaces, 'data-er', 'Orte', 'stations') : '<div class="muted small">Noch keine Route. Eine Route ist ein Weg mit festen Orten, den du auswendig kennst.</div>') + '<div class="row"><button class="grow" id="pl-nr">+ Neue Route</button><button class="grow" id="pl-nf">📷 Foto-Route</button></div>' +
+  h += '<div class="card"><h2>Deine Routen</h2>' + (p.palaces.length ? rows(p.palaces, 'data-er', 'Orte', 'stations') : '<div class="muted small">Noch keine Route. Eine Route ist ein Weg mit festen Orten, den du auswendig kennst.</div>') + '<div class="row" style="margin-top:8px"><button class="grow" id="pl-nr">+ Neue Route</button><button class="grow" id="pl-nf">📷 Foto-Route</button></div>' +
     '<div class="muted small" style="margin-top:6px">Foto-Route: Räume fotografieren und die Orte direkt aufs Foto tippen. Beim Lernen und Abfragen siehst du dann dein echtes Zimmer.</div></div>';
   h += '<div class="card"><h2>Deine Listen</h2>' + (p.lists.length ? rows(p.lists, 'data-el', 'Dinge', 'items') : '<div class="muted small">Noch keine Liste. Eine Liste ist das, was du dir merken willst.</div>') + '<button class="block" id="pl-nl">+ Neue Liste</button></div>';
   view.innerHTML = h;

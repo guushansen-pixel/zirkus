@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.4 (code 8) – 2026-12-23
+
+Kleinigkeiten aus dem Gerätetest von 1.3.3 am Pixel:
+- Mini-Sudoku: Ein rotes Feld bleibt rot, auch wenn es gerade ausgewählt ist.
+- Code knacken: „2 woanders“ statt „2 falscher Platz“, die Farben eines Versuchs stehen immer in einer Zeile.
+- Startseite: steht nach dem Zurückgehen wieder ganz oben.
+- Merkpalast: Abstand zwischen den Routen und „+ Neue Route“.
+
 ## 1.3.3 (code 7) – 2026-12-22
 
 - Mini-Sudoku: Zwei vertauschte Zahlen zählen als ein Fehlversuch. Bisher kostete schon das Verbessern des ersten Feldes einen zweiten, die Runde war dann verloren.

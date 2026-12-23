@@ -46,7 +46,7 @@ APK bauen über den Wrapper (seit 1.2 mit Brücke `ZkAndroid` für Fotos):
 
 ```powershell
 cd "D:\claude code projects\zirkus"
-.\build.ps1 -VersionName "1.3.3" -VersionCode 7 -Release   # signiert -> dist\zirkus-<v>.apk
+.\build.ps1 -VersionName "1.3.4" -VersionCode 8 -Release   # signiert -> dist\zirkus-<v>.apk
 ```
 
 ## Konventionen
@@ -109,4 +109,6 @@ v1.3.1 (code 5, 2026-12-13): PRs 1–3 zusammengeführt (Doku, CI-Selbsttests pe
 
 v1.3.2 (code 6, 2026-12-14): Fixes aus dem Gerätetest. (1) Raster bei Mini-Sudoku (`.sd`) und Muster-Lücke (`.mx`) wurde als Flex-Kind von `#p-body` mit `margin: auto` nur so breit wie sein Inhalt und niedriger als seine Zeilen; Tasten lagen über der letzten Reihe. Jetzt `width: 100%; flex-shrink: 0`, dazu `justify-content: safe center`. (2) Erklärungen bei „Stimmt das sicher?“: Platzhalter `{A}` Mehrzahl, `{a}` Einzahl (vorher „jedes Knurze ist ein Quorks“). (3) `distinct()` verhindert doppelte Aufgaben in einer Runde (Zahlenreihen, Muster, Vergleich, Schluss). Selbsttests 24/24, 23/23, 22/22. APK `dist/zirkus-1.3.2.apk`.
 
-v1.3.3 (code 7, 2026-12-22): Durchsicht. Behoben: Sudoku-Zahlendreher zählte als zwei Fehlversuche, Löschen ohne Rückfrage, alte Tagesaufgabe nach Nacht im Hintergrund. Rätsel: Muster-Antworten ausgewogen (`flips` in `makeMuster`), Sudoku per `sdLogic` ohne Raten lösbar, mehr Reihen auf Stufe 4 und 8. Neu `tools/playtest.mjs`. Selbsttests 24/24, 27/27, 22/22. APK `dist/zirkus-1.3.3.apk`, am Gerät ungetestet.
+v1.3.3 (code 7, 2026-12-22): Durchsicht. Behoben: Sudoku-Zahlendreher zählte als zwei Fehlversuche, Löschen ohne Rückfrage, alte Tagesaufgabe nach Nacht im Hintergrund. Rätsel: Muster-Antworten ausgewogen (`flips` in `makeMuster`), Sudoku per `sdLogic` ohne Raten lösbar, mehr Reihen auf Stufe 4 und 8. Neu `tools/playtest.mjs`. Selbsttests 24/24, 27/27, 22/22. APK `dist/zirkus-1.3.3.apk`. Am 2026-12-23 am Pixel getestet (Profil „Test“): alles in Ordnung bis auf vier Kleinigkeiten, die 1.3.4 behebt. Nicht am Gerät geprüft: Tageswechsel, Foto-Route.
+
+v1.3.4 (code 8, 2026-12-23): die vier Kleinigkeiten (`.sd button.sel.err`, „woanders“ bei Code knacken, `history.scrollRestoration`, Abstand im Merkpalast). APK `dist/zirkus-1.3.4.apk`.

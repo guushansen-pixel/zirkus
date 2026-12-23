@@ -102,10 +102,16 @@ try {
     const sd = await page.evaluate(async () => {
       await robot.begin('sudoku', 6); const R = CAP.R, free = R.puz.map((v, i) => v ? -1 : i).filter(i => i >= 0), a = free[0], b = free.find(i => R.sol[i] !== R.sol[a]);
       for (const i of free) robot.cell(i, i === a ? R.sol[b] : i === b ? R.sol[a] : R.sol[i]);
-      robot.cell(a, R.sol[a]); robot.cell(b, R.sol[b]);
-      const r = await robot.result() + ' ' + document.querySelector('#p-body .muted').textContent; await robot.leave(); return r;
+      robot.cell(a, R.sol[a]); const rot = document.querySelectorAll('#p-body .sd .err').length; robot.cell(b, R.sol[b]);
+      const r = (rot === 1 ? '' : rot + ' rote Felder ') + await robot.result() + ' ' + document.querySelector('#p-body .muted').textContent; await robot.leave(); return r;
     });
     check('Sudoku: ein Zahlendreher kostet nur einen Fehlversuch', /^Geschafft! .*1 Fehlversuch$/.test(sd), sd);
+
+    // Zurück aus einem Spiel: die Startseite steht wieder ganz oben.
+    await page.evaluate(() => { document.body.style.minHeight = '3000px'; window.scrollTo(0, 400); });
+    await page.evaluate(async () => { startGame('kette'); await robot.nap(50); await robot.leave(); await robot.nap(100); });
+    const top = await page.evaluate(() => { const y = window.scrollY; document.body.style.minHeight = ''; return y; });
+    check('Startseite steht nach dem Zurückgehen oben', top === 0, 'scrollY ' + top);
 
     // Löschen braucht einen zweiten Tipp.
     const del = await page.evaluate(() => {
