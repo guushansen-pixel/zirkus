@@ -38,6 +38,8 @@ Gerätetest: `.\build.ps1` (Testversion), dann aus `..\apk-builder`
 `node tools\pixel.mjs test out\Zirkus-debug-<Stempel>.apk ..\zirkus\tools\geraetetest.mjs --shots <Ordner>`.
 Prüft Tastatur, Statusleiste, Zurück-Geste, alle Spiele auf Stufe 1 und 10 und den
 Spielstand nach Neustart; eigene Daten, die Profile der Kinder bleiben unberührt.
+Auch Kurz- und Nachtests so: neue Prüfpunkte als Schritte in `geraetetest.mjs`, nicht von Hand
+in der echten App. Dort nur nachsehen, ob Profile und Version nach dem Update stimmen.
 Ohne Handy: `pixel.mjs pc http://localhost:8260/web/ ...`. Der Roboter für beide
 Durchspiel-Tests liegt in `tools/robot.mjs`.
 
