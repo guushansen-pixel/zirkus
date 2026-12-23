@@ -111,4 +111,4 @@ v1.3.2 (code 6, 2026-12-14): Fixes aus dem Gerätetest. (1) Raster bei Mini-Sudo
 
 v1.3.3 (code 7, 2026-12-22): Durchsicht. Behoben: Sudoku-Zahlendreher zählte als zwei Fehlversuche, Löschen ohne Rückfrage, alte Tagesaufgabe nach Nacht im Hintergrund. Rätsel: Muster-Antworten ausgewogen (`flips` in `makeMuster`), Sudoku per `sdLogic` ohne Raten lösbar, mehr Reihen auf Stufe 4 und 8. Neu `tools/playtest.mjs`. Selbsttests 24/24, 27/27, 22/22. APK `dist/zirkus-1.3.3.apk`. Am 2026-12-23 am Pixel getestet (Profil „Test“): alles in Ordnung bis auf vier Kleinigkeiten, die 1.3.4 behebt. Nicht am Gerät geprüft: Tageswechsel, Foto-Route.
 
-v1.3.4 (code 8, 2026-12-23): die vier Kleinigkeiten (`.sd button.sel.err`, „woanders“ bei Code knacken, `history.scrollRestoration`, Abstand im Merkpalast). **APK noch nicht gebaut.**
+v1.3.4 (code 8, 2026-12-23): die vier Kleinigkeiten (`.sd button.sel.err`, „woanders“ bei Code knacken, `history.scrollRestoration`, Abstand im Merkpalast). APK `dist/zirkus-1.3.4.apk`.
